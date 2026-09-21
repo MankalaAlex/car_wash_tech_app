@@ -1,4 +1,4 @@
-package com.example.car_wash_tech_app
+package com.washgate4.technician
 
 import io.flutter.embedding.android.FlutterActivity
 

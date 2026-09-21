@@ -63,7 +63,7 @@ class _VideoThumbnailState extends State<VideoThumbnail> {
 
               // Dark overlay
               Container(
-                color: Colors.black.withOpacity(0.25),
+                color: Colors.black.withValues(alpha: 0.25),
               ),
 
               // Play button

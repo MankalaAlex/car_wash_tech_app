@@ -52,7 +52,7 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.blue.withOpacity(0.1),
+                        color: Colors.blue.withValues(alpha: 0.1),
                       ),
                       child: const Icon(Icons.call, color: Colors.blue),
                     )

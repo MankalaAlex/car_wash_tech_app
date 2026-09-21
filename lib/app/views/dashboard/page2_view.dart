@@ -21,62 +21,71 @@ class Page2View extends GetView<DashboardController> {
         backgroundColor: AppColors.bgLight,
         elevation: 0,
       ),
-      body: Column(
-        children: [
-          // ---------------- SEARCH ----------------
-          Padding(
-            padding: const EdgeInsets.all(15),
-            child: TextField(
-              onChanged: (v) => controller.searchText.value = v,
-              decoration: InputDecoration(
-                hintText: "search_by_name_service_or_booking_id".tr,
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.white,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
-                    color: AppColors.borderGray, // normal border color
-                    width: 1,
+      body: RefreshIndicator(
+        onRefresh: controller.refreshAll,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              // ---------------- SEARCH ----------------
+              Padding(
+                padding: const EdgeInsets.all(15),
+                child: TextField(
+                  onChanged: (v) => controller.searchText.value = v,
+                  decoration: InputDecoration(
+                    hintText: "search_by_name_service_or_booking_id".tr,
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: Colors.white,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(
+                        color: AppColors.borderGray, // normal border color
+                        width: 1,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: const BorderSide(
+                        color: AppColors.bgBlackLight, // focused border color
+                        width: 1.5,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
                   ),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  borderSide: const BorderSide(
-                    color: AppColors.bgBlackLight, // focused border color
-                    width: 1.5,
-                  ),
-                ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               ),
-            ),
-          ),
 
-          const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-          // ---------------- LIST ----------------
-          Expanded(
-            child: Obx(() {
-              if (controller.filteredHistory.isEmpty) {
-                return Center(
-                  child: Text(
-                    "no_history_found".tr,
-                    style: const TextStyle(color: Colors.black54),
-                  ),
+              // ---------------- LIST ----------------
+              Obx(() {
+                if (controller.filteredHistory.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Center(
+                      child: Text(
+                        "no_history_found".tr,
+                        style: const TextStyle(color: Colors.black54),
+                      ),
+                    ),
+                  );
+                }
+
+                return ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: controller.filteredHistory.length,
+                  itemBuilder: (_, i) {
+                    final booking = controller.filteredHistory[i];
+                    return _historyCard(booking);
+                  },
                 );
-              }
-
-              return ListView.builder(
-                itemCount: controller.filteredHistory.length,
-                itemBuilder: (_, i) {
-                  final booking = controller.filteredHistory[i];
-                  return _historyCard(booking);
-                },
-              );
-            }),
+              }),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -203,7 +212,7 @@ class Page2View extends GetView<DashboardController> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 12),
             decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.12),
+              color: statusColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(

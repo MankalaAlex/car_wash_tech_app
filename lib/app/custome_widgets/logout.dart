@@ -1,7 +1,9 @@
+import 'package:car_wash_technician/app/helpers/shared_preferences.dart';
 import 'package:get/get.dart';
 
 import '../helpers/secure_store.dart';
 import '../routes/app_routes.dart';
+import '../services/account_deactivation_service.dart';
 
 Future<void> logout({bool forceLogout = true}) async {
   // You can add confirmation dialog here if needed
@@ -28,15 +30,27 @@ Future<void> logout({bool forceLogout = true}) async {
 Future<void> deleteDataAndRedirectLoginPage() async {
   await FlutterSecureStore().deleteAllData();
 
-  // Remove other stored data if required:
-  // Storage.remove(Storage.loginResponse);
-  // Storage.remove(Storage.username);
-  // Storage.remove(Storage.emailId);
-  // Storage.remove(Storage.mobileNo);
-  // Storage.remove(Storage.accountID);
+  await SharedPrefsHelper.clearAll();
 
-  // Prevent redundant navigation during repeated logout calls
+  // Reset deactivation service state so it can show dialog again on next startup if needed
+  AccountDeactivationService.resetDeactivationState();
+
   if (Get.currentRoute != Routes.login) {
     Get.offAllNamed(Routes.login);
   }
 }
+// Future<void> deleteDataAndRedirectLoginPage() async {
+//   await FlutterSecureStore().deleteAllData();
+
+//   // Remove other stored data if required:
+//   // Storage.remove(Storage.loginResponse);
+//   // Storage.remove(Storage.username);
+//   // Storage.remove(Storage.emailId);
+//   // Storage.remove(Storage.mobileNo);
+//   // Storage.remove(Storage.accountID);
+
+//   // Prevent redundant navigation during repeated logout calls
+//   if (Get.currentRoute != Routes.login) {
+//     Get.offAllNamed(Routes.login);
+//   }
+// }

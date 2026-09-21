@@ -7,7 +7,7 @@ class BookingsRepository {
     return await ApiService.post(
       EndPoints.apipostacceptbookings,
       requestBody,
-      requireAuthToken: true, // ✅
+      requireAuthToken: true,
     );
   }
 
@@ -15,7 +15,7 @@ class BookingsRepository {
     return await ApiService.post(
       EndPoints.apipostrejectbookings,
       requestBody,
-      requireAuthToken: true, // ✅
+      requireAuthToken: true,
     );
   }
 
@@ -23,7 +23,7 @@ class BookingsRepository {
     return await ApiService.post(
       EndPoints.apipoststartwashing,
       requestBody,
-      requireAuthToken: true, // ✅
+      requireAuthToken: true,
     );
   }
 
@@ -31,7 +31,7 @@ class BookingsRepository {
     return await ApiService.post(
       EndPoints.apipostarrivedbookings,
       requestBody,
-      requireAuthToken: true, // ✅
+      requireAuthToken: true,
     );
   }
 
@@ -39,7 +39,7 @@ class BookingsRepository {
     return await ApiService.post(
       EndPoints.apiPostCompleteWash,
       body,
-      requireAuthToken: true, // ✅
+      requireAuthToken: true,
     );
   }
 
@@ -56,7 +56,7 @@ class BookingsRepository {
     return await ApiService.get(
       EndPoints.apigetbookinghistory,
       queryParameters: query,
-      requireAuthToken: true, // ✅
+      requireAuthToken: true,
     );
   }
 

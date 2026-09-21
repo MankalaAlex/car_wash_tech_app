@@ -81,7 +81,7 @@ class PaymentScreenView extends GetView<PaymentScreenController> {
                         decoration: BoxDecoration(
                           color: controller.isPaid.value
                               ? AppColors.successLight
-                              : Colors.redAccent.withOpacity(0.4),
+                              : Colors.redAccent.withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(30),
                         ),
                         child: Text(
@@ -113,7 +113,7 @@ class PaymentScreenView extends GetView<PaymentScreenController> {
                   borderRadius: BorderRadius.circular(22),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 15,
                       offset: const Offset(0, 4),
                     )

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:developer';
-import 'dart:ui';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../config/environment.dart';
 import '../custome_widgets/no_internet_connection.dart';
@@ -11,6 +11,7 @@ import '../helpers/helper_check_internet.dart';
 import '../custome_widgets/logout.dart';
 import '../helpers/secure_store.dart';
 import '../helpers/shared_preferences.dart';
+import 'account_deactivation_service.dart';
 
 class ApiService {
   static bool isRefreshing = false;
@@ -36,8 +37,9 @@ class ApiService {
   static Dio dio = Dio(
     BaseOptions(
       baseUrl: Environment.baseUrl,
-      connectTimeout: const Duration(seconds: 15000),
-      receiveTimeout: const Duration(seconds: 15000),
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 15),
     ),
   );
 
@@ -186,13 +188,34 @@ class ApiService {
               //   barrierColor: Constants.bgBackDropColor,
               //   barrierDismissible: false, // Prevents closing the dialog by tapping outside
               // );
-
-              consolePrint("Resonse NULL : ${error.message}");
+              consolePrint("Response NULL: ${error.message}");
+              handler.next(error);
               return;
+              // consolePrint("Resonse NULL : ${error.message}");
+              // return;
             }
+            // Detect explicit account deactivation response from API
+            try {
+              final respData = error.response?.data;
+              if (respData is Map<String, dynamic>) {
+                final code = respData["code"];
+                if (code == "ACCOUNT_DEACTIVATED") {
+                  final msg = respData["error"] ?? respData["message"];
+                  debugPrint(
+                      '[API] ACCOUNT_DEACTIVATED detected; message: ${msg?.toString()}');
+                  AccountDeactivationService.showDeactivatedDialog(
+                    message: msg?.toString(),
+                  );
+                  // ensure the error is forwarded so awaiting callers don't hang
+                  handler.next(error);
+                  return;
+                }
+              }
+            } catch (_) {}
+
             if (error.response?.statusCode == 500) {
-              errorToast("somthing_wrng_try_again".tr);
-              return;
+              errorToast("something_went_wrong".tr);
+              return handler.next(error);
             }
             if (error.response?.statusCode == 401) {
               // Token Invalid - Just Logout
@@ -210,7 +233,7 @@ class ApiService {
               //   barrierDismissible: false, // Prevents closing the dialog by tapping outside
               // );
               logout();
-              return;
+              return handler.next(error);
             }
             // if (error.response?.statusCode == 303) {
             //   // AccessToken Expired - Get new AccessToken by using Refresh Token.
@@ -306,7 +329,7 @@ class ApiService {
       if (isInternetDialouge || true) {
         Get.dialog(
           const NoInternetConnection(),
-          barrierColor: const Color(0xFF000000).withOpacity(0.7),
+          barrierColor: const Color(0xFF000000).withValues(alpha: 0.7),
           barrierDismissible:
               false, // Prevents closing the dialog by tapping outside
         );
@@ -345,7 +368,53 @@ class ApiService {
       if (isInternetDialouge || true) {
         Get.dialog(
           const NoInternetConnection(),
-          barrierColor: const Color(0xFF000000).withOpacity(0.7),
+          barrierColor: const Color(0xFF000000).withValues(alpha: 0.7),
+          barrierDismissible:
+              false, // Prevents closing the dialog by tapping outside
+        );
+      }
+    }
+  }
+
+  /// GET with an explicit short timeout (used for startup/session validation)
+  static Future<dynamic> getWithTimeout(
+    String endpoint, {
+    int timeoutSeconds = 7,
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+    bool requireAuthToken = true,
+  }) async {
+    if (await isInternet()) {
+      _addInterceptors();
+      try {
+        debugPrint(
+            '[API] getWithTimeout: GET $endpoint query=$queryParameters timeout=$timeoutSeconds');
+        final response = await dio.get(
+          endpoint,
+          queryParameters: queryParameters,
+          options: Options(
+            headers: await _mergeHeaders(
+              headers,
+              requireAuthToken: requireAuthToken,
+            ),
+            connectTimeout: Duration(seconds: timeoutSeconds),
+            receiveTimeout: Duration(seconds: timeoutSeconds),
+            sendTimeout: Duration(seconds: timeoutSeconds),
+          ),
+        );
+        debugPrint(
+            '[API] getWithTimeout: response status=${response.statusCode}');
+
+        return response;
+      } catch (error) {
+        debugPrint('[API] getWithTimeout: request error: $error');
+        return null;
+      }
+    } else {
+      if (isInternetDialouge || true) {
+        Get.dialog(
+          const NoInternetConnection(),
+          barrierColor: const Color(0xFF000000).withValues(alpha: 0.7),
           barrierDismissible:
               false, // Prevents closing the dialog by tapping outside
         );

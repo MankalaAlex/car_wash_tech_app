@@ -14,193 +14,200 @@ class Page1View extends GetView<DashboardController> {
     double screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: AppColors.bgLight,
-      appBar: AppBar(
         backgroundColor: AppColors.bgLight,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        title: Row(
-          children: [
-            const CircleAvatar(
-              radius: 22,
-              backgroundImage: AssetImage("assets/car_tech/profile_avatar.png"),
-            ),
-            const SizedBox(width: 12),
+        appBar: AppBar(
+          backgroundColor: AppColors.bgLight,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          title: Row(
+            children: [
+              const CircleAvatar(
+                radius: 22,
+                backgroundImage:
+                    AssetImage("assets/car_tech/profile_avatar.png"),
+              ),
+              const SizedBox(width: 12),
 
-            // Name + Greeting
-            Obx(
-              () => Text(
-                controller.employeeName.value,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+              // Name + Greeting
+              Obx(
+                () => Text(
+                  controller.employeeName.value,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
                 ),
               ),
-            ),
+            ],
+          ),
+          actions: [
+            Padding(
+                padding: const EdgeInsets.only(right: 12.0),
+                child: IconButton(
+                  onPressed: () {
+                    Get.toNamed(Routes.notifications);
+                  },
+                  icon: const Icon(Icons.notifications_none,
+                      color: Colors.black, size: 28),
+                )),
           ],
         ),
-        actions: [
-          Padding(
-              padding: const EdgeInsets.only(right: 12.0),
-              child: IconButton(
-                onPressed: () {
-                  Get.toNamed(Routes.notifications);
-                },
-                icon: const Icon(Icons.notifications_none,
-                    color: Colors.black, size: 28),
-              )),
-        ],
-      ),
 
-      // ============================
-      // BODY CONTENT
-      // ============================
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // -------------------------------
-            // SUMMARY CARD SECTION
-            // -------------------------------
-            Obx(
-              () => Container(
-                width: screenWidth,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.grey,
-                      blurRadius: 6,
-                      offset: Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "todays_summary".tr,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    Row(
-                      children: [
-                        _summaryBox(
-                            title: "total_jobs".tr,
-                            value: controller.todaysTotalJobs.value.toString()),
-                        const SizedBox(width: 12),
-                        _summaryBox(
-                            title: "earnings".tr,
-                            value: "₹${controller.todaysEarnings.value}")
+        // ============================
+        // BODY CONTENT with Pull-to-Refresh
+        // ============================
+        body: RefreshIndicator(
+          onRefresh: controller.refreshAll,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // -------------------------------
+                // SUMMARY CARD SECTION
+                // -------------------------------
+                Obx(
+                  () => Container(
+                    width: screenWidth,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.grey,
+                          blurRadius: 6,
+                          offset: Offset(0, 5),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _summaryBox(
-                            title: "pending".tr,
-                            value: controller.todaysPending.value.toString()),
-                        const SizedBox(width: 12),
-                        _summaryBox(
-                            title: "completed".tr,
-                            value: controller.todaysCompleted.value.toString())
+                        Text(
+                          "todays_summary".tr,
+                          style: const TextStyle(
+                            color: Colors.black,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 15),
+                        Row(
+                          children: [
+                            _summaryBox(
+                                title: "total_jobs".tr,
+                                value: controller.todaysTotalJobs.value
+                                    .toString()),
+                            const SizedBox(width: 12),
+                            _summaryBox(
+                                title: "earnings".tr,
+                                value: "₹${controller.todaysEarnings.value}")
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            _summaryBox(
+                                title: "pending".tr,
+                                value:
+                                    controller.todaysPending.value.toString()),
+                            const SizedBox(width: 12),
+                            _summaryBox(
+                                title: "completed".tr,
+                                value:
+                                    controller.todaysCompleted.value.toString())
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
 
-            const SizedBox(height: 20),
-            Text(
-              "todays_tasks".tr,
-              style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black),
-            ),
-            const SizedBox(height: 15),
-            Obx(() {
-              if (controller.todaysTasks.isEmpty) {
-                return Center(
-                  child: Column(
-                    children: [
-                      Image.asset(
-                        "assets/no_data/no_tasks.png",
-                        height: 300,
-                        width: 300,
+                const SizedBox(height: 20),
+                Text(
+                  "todays_tasks".tr,
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black),
+                ),
+                const SizedBox(height: 15),
+                Obx(() {
+                  if (controller.todaysTasks.isEmpty) {
+                    return Center(
+                      child: Column(
+                        children: [
+                          Image.asset(
+                            "assets/no_data/no_tasks.png",
+                            height: 300,
+                            width: 300,
+                          ),
+                          Text("no_tasks_available".tr,
+                              style: const TextStyle(
+                                  fontSize: 20,
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.bold)),
+                        ],
                       ),
-                      Text("no_tasks_available".tr,
-                          style: const TextStyle(
-                              fontSize: 20,
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold)),
-                    ],
+                    );
+                  }
+
+                  return Column(
+                    children: controller.todaysTasks.map((task) {
+                      return _todayTaskCard(task);
+                    }).toList(),
+                  );
+                }),
+
+                const SizedBox(height: 20),
+                Text(
+                  "pending_tasks".tr,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black,
                   ),
-                );
-              }
+                ),
 
-              return Column(
-                children: controller.todaysTasks.map((task) {
-                  return _todayTaskCard(task);
-                }).toList(),
-              );
-            }),
+                const SizedBox(height: 15),
 
-            const SizedBox(height: 20),
-            Text(
-              "pending_tasks".tr,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Colors.black,
-              ),
-            ),
+                Obx(() {
+                  if (controller.isLoading.value) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-            const SizedBox(height: 15),
-
-            Obx(() {
-              if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (controller.pendingBookings.isEmpty) {
-                return Center(
-                  child: Column(
-                    children: [
-                      Image.asset(
-                        "assets/no_data/no_pending_tasks.jpg",
-                        height: 300,
-                        width: 300,
+                  if (controller.pendingBookings.isEmpty) {
+                    return Center(
+                      child: Column(
+                        children: [
+                          Image.asset(
+                            "assets/no_data/no_pending_tasks.jpg",
+                            height: 300,
+                            width: 300,
+                          ),
+                          Text("no_pending_tasks_available".tr,
+                              style: const TextStyle(
+                                  fontSize: 20,
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.bold)),
+                        ],
                       ),
-                      Text("no_pending_tasks_available".tr,
-                          style: const TextStyle(
-                              fontSize: 20,
-                              color: Colors.black,
-                              fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                );
-              }
+                    );
+                  }
 
-              return Column(
-                children: controller.pendingBookings.map((booking) {
-                  return _pendingBookingCard(controller, booking);
-                }).toList(),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
+                  return Column(
+                    children: controller.pendingBookings.map((booking) {
+                      return _pendingBookingCard(controller, booking);
+                    }).toList(),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ));
   }
 
   // ------------------------------------------------------------
@@ -215,7 +222,7 @@ class Page1View extends GetView<DashboardController> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.white.withOpacity(0.25),
+              color: Colors.white.withValues(alpha: 0.25),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:get/get.dart';
 import 'package:car_wash_technician/app/helpers/secure_store.dart';
 import 'package:car_wash_technician/app/helpers/shared_preferences.dart';
@@ -15,10 +13,9 @@ class DashboardController extends GetxController {
   final BookingsRepository repository = BookingsRepository();
   final AuthRepository authRepo = AuthRepository();
   final SocketService socketService = Get.find<SocketService>();
-////////////////////
-  ///demo purpose just for auto refresh
-  Timer? _refreshTimer;
-////////////////////
+
+  /// Prevent duplicate pull-to-refresh calls
+  var isRefreshing = false.obs;
   var todaysTotalJobs = 0.obs;
   var todaysPending = 0.obs;
   var todaysCompleted = 0.obs;
@@ -52,29 +49,6 @@ class DashboardController extends GetxController {
     await loadEmployeeData();
     await initData();
     _setupSocketListeners();
-
-    // 👇 DEMO ONLY
-    _startAutoRefresh();
-  }
-
-////////////////////////////////////////////////
-  ///demo purpose just for auto refresh
-  void _startAutoRefresh() {
-    _refreshTimer?.cancel();
-
-    _refreshTimer = Timer.periodic(
-      const Duration(seconds: 5), // demo friendly
-      (_) {
-        print("🔄 AUTO REFRESH TICK");
-        fetchPendingBookings();
-      },
-    );
-  }
-
-  @override
-  void onClose() {
-    _refreshTimer?.cancel();
-    super.onClose();
   }
 
 //////////////////////////////////////////
@@ -268,11 +242,15 @@ class DashboardController extends GetxController {
     try {
       final response = await repository.getApiPendingBokkings();
 
-      List data = response.data["bookings"];
+      final data = response.data?["bookings"] ?? [];
 
-      pendingBookings.assignAll(
-        data.map((e) => BookingModel.fromJson(e)).toList(),
-      );
+      if (data is List) {
+        pendingBookings.assignAll(
+          data.map((e) => BookingModel.fromJson(e)).toList(),
+        );
+      } else {
+        print("fetchPendingBookings: unexpected data format: ${response.data}");
+      }
     } catch (e) {
       print("Error fetching pending bookings: $e");
       errorToast("failed_to_load_pending_bookings".tr);
@@ -360,9 +338,12 @@ class DashboardController extends GetxController {
         query: {"employee_id": employeeId},
       );
 
-      final data = Historymodel.fromJson(response.data);
-
-      historyBookings.assignAll(data.bookings);
+      try {
+        final data = Historymodel.fromJson(response.data);
+        historyBookings.assignAll(data.bookings);
+      } catch (e) {
+        print("fetchBookingHistory: parse error: $e - data: ${response.data}");
+      }
     } catch (e) {
       print("Error fetching booking history: $e");
       errorToast("failed_to_load_booking_history".tr);
@@ -396,7 +377,7 @@ class DashboardController extends GetxController {
     try {
       // Disconnect socket before logout
       socketService.disconnect();
-      _refreshTimer?.cancel();
+      // no periodic polling anymore
 
       await authRepo.logoutTechnician();
     } catch (e) {
@@ -414,6 +395,25 @@ class DashboardController extends GetxController {
       if (Get.currentRoute != Routes.login) {
         Get.offAllNamed(Routes.login);
       }
+    }
+  }
+
+  /// Pull-to-refresh handler for the entire dashboard.
+  /// Prevents duplicate concurrent refreshes.
+  Future<void> refreshAll() async {
+    if (isRefreshing.value) return;
+    isRefreshing.value = true;
+    try {
+      await Future.wait([
+        loadEmployeeData(),
+        fetchPendingBookings(),
+        fetchBookingHistory(),
+      ]);
+
+      populateTodaysTasks();
+      calculateSummary();
+    } finally {
+      isRefreshing.value = false;
     }
   }
 }

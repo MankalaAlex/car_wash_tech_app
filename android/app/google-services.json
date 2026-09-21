@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "360516523814",
+    "firebase_url": "https://washgate4carwash-500710-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "washgate4carwash-500710",
+    "storage_bucket": "washgate4carwash-500710.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:360516523814:android:11fc39a7f699675f4c13e7",
+        "android_client_info": {
+          "package_name": "com.washgate4.carwash"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUcrgvKsiid0f13tYjxWQqoBy4DnUAN-A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:360516523814:android:82f03024cb4227774c13e7",
+        "android_client_info": {
+          "package_name": "com.washgate4.technician"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUcrgvKsiid0f13tYjxWQqoBy4DnUAN-A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

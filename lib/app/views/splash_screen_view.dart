@@ -12,10 +12,10 @@ class SplashScreenView extends GetView<SplashScreenController> {
     final customTheme = CustomTheme.of(context);
 
     // Trigger navigation after build completes
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      print("[SPLASH VIEW] Build complete - triggering navigation check");
-      controller.checkTokenAndNavigate();
-    });
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   print("[SPLASH VIEW] Build complete - triggering navigation check");
+    //   controller.checkTokenAndNavigate();
+    // });
 
     return Scaffold(
       backgroundColor: customTheme.bgColor,
