@@ -3,6 +3,7 @@ class EndPoints {
   static const apipostlogin = 'employee/login';
   static const apipostacceptbookings = 'employee/bookings/accept';
   static const apigetpendingbookings = 'employee/bookings/pending';
+  static const apigetassignedbookings = 'employee/bookings/assigned';
   static const apipostrejectbookings = 'employee/bookings/reject';
   static const apiPostCompleteWash = 'employee/bookings/complete';
   static const apipoststartwashing = 'employee/bookings/start';

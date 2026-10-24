@@ -13,10 +13,9 @@
 // }
 import 'package:car_wash_technician/app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import '../config/constants.dart';
 
 Widget loader() {
-  return Container(
+  return const SizedBox(
     height: 24,
     width: 24,
     child: CircularProgressIndicator(

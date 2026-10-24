@@ -15,7 +15,7 @@ class PaymentScreenController extends GetxController {
 
   late BookingModel booking;
 
-  var isPaid = false.obs;
+  //var isPaid = false.obs;
   var isLoading = false.obs;
 
   /// images (set these from previous screen)
@@ -28,15 +28,15 @@ class PaymentScreenController extends GetxController {
     booking = Get.arguments as BookingModel;
   }
 
-  void markPaid() {
-    isPaid.value = true;
-  }
+  // void markPaid() {
+  //   isPaid.value = true;
+  // }
 
   Future<void> completeWash() async {
-    if (!isPaid.value) {
-      errorToast("please_collect_payment_first".tr);
-      return;
-    }
+    // if (!isPaid.value) {
+    //   errorToast("please_collect_payment_first".tr);
+    //   return;
+    // }
 
     try {
       isLoading(true);

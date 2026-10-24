@@ -1,3 +1,4 @@
+import 'package:car_wash_technician/app/custome_widgets/skeleton_box.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_technician/app/custome_widgets/custome_confirmation_dialog.dart';
@@ -127,6 +128,20 @@ class Page1View extends GetView<DashboardController> {
                 ),
 
                 const SizedBox(height: 20),
+                // Continue Work Card (if active booking exists)
+                Obx(() {
+                  final active = controller.activeBooking.value;
+
+                  if (active == null) return const SizedBox.shrink();
+
+                  return Column(
+                    children: [
+                      _continueWorkCard(active),
+                      const SizedBox(height: 20),
+                    ],
+                  );
+                }),
+
                 Text(
                   "todays_tasks".tr,
                   style: const TextStyle(
@@ -136,7 +151,13 @@ class Page1View extends GetView<DashboardController> {
                 ),
                 const SizedBox(height: 15),
                 Obx(() {
-                  if (controller.todaysTasks.isEmpty) {
+                  final activeBookingId = controller.activeBooking.value?.id;
+
+                  final visibleTasks = controller.todaysTasks
+                      .where((task) => task.id != activeBookingId)
+                      .toList();
+
+                  if (visibleTasks.isEmpty) {
                     return Center(
                       child: Column(
                         children: [
@@ -145,18 +166,21 @@ class Page1View extends GetView<DashboardController> {
                             height: 300,
                             width: 300,
                           ),
-                          Text("no_tasks_available".tr,
-                              style: const TextStyle(
-                                  fontSize: 20,
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.bold)),
+                          Text(
+                            "no_tasks_available".tr,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ],
                       ),
                     );
                   }
 
                   return Column(
-                    children: controller.todaysTasks.map((task) {
+                    children: visibleTasks.map((task) {
                       return _todayTaskCard(task);
                     }).toList(),
                   );
@@ -176,7 +200,7 @@ class Page1View extends GetView<DashboardController> {
 
                 Obx(() {
                   if (controller.isLoading.value) {
-                    return const Center(child: CircularProgressIndicator());
+                    return _pendingBookingsSkeleton();
                   }
 
                   if (controller.pendingBookings.isEmpty) {
@@ -188,11 +212,14 @@ class Page1View extends GetView<DashboardController> {
                             height: 300,
                             width: 300,
                           ),
-                          Text("no_pending_tasks_available".tr,
-                              style: const TextStyle(
-                                  fontSize: 20,
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.bold)),
+                          Text(
+                            "no_pending_tasks_available".tr,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              color: Colors.black,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ],
                       ),
                     );
@@ -204,10 +231,230 @@ class Page1View extends GetView<DashboardController> {
                     }).toList(),
                   );
                 }),
+                // Obx(() {
+                //   if (controller.isLoading.value) {
+                //     return const Center(child: CircularProgressIndicator());
+                //   }
+
+                //   if (controller.pendingBookings.isEmpty) {
+                //     return Center(
+                //       child: Column(
+                //         children: [
+                //           Image.asset(
+                //             "assets/no_data/no_pending_tasks.jpg",
+                //             height: 300,
+                //             width: 300,
+                //           ),
+                //           Text("no_pending_tasks_available".tr,
+                //               style: const TextStyle(
+                //                   fontSize: 20,
+                //                   color: Colors.black,
+                //                   fontWeight: FontWeight.bold)),
+                //         ],
+                //       ),
+                //     );
+                //   }
+
+                //   return Column(
+                //     children: controller.pendingBookings.map((booking) {
+                //       return _pendingBookingCard(controller, booking);
+                //     }).toList(),
+                //   );
+                // }),
               ],
             ),
           ),
         ));
+  }
+
+  Widget _continueWorkCard(BookingModel booking) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(color: Colors.grey, blurRadius: 6, offset: Offset(0, 5)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Resume work".tr,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Customer / Vehicle / Service / Status
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Customer: ${booking.customerName}",
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "Vehicle: ${booking.vehicle}",
+                      style: const TextStyle(color: Colors.black87),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "Service: ${booking.serviceName}",
+                      style: const TextStyle(color: Colors.black87),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.successLight,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        booking.status,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 120,
+                child: ElevatedButton(
+                  onPressed: () => controller.continueWork(booking),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.secondaryLight,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    "Resume".tr,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              )
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pendingBookingsSkeleton() {
+    return Column(
+      children: List.generate(
+        3,
+        (index) => Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(
+                color: Colors.grey,
+                blurRadius: 6,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonBox(
+                width: 150,
+                height: 18,
+                radius: 6,
+              ),
+              SizedBox(height: 12),
+              SkeletonBox(
+                width: 200,
+                height: 15,
+                radius: 6,
+              ),
+              SizedBox(height: 12),
+              SkeletonBox(
+                width: 120,
+                height: 15,
+                radius: 6,
+              ),
+              SizedBox(height: 12),
+              Row(
+                children: [
+                  SkeletonBox(
+                    width: 16,
+                    height: 16,
+                    radius: 4,
+                  ),
+                  SizedBox(width: 5),
+                  SkeletonBox(
+                    width: 70,
+                    height: 15,
+                    radius: 6,
+                  ),
+                  SizedBox(width: 15),
+                  SkeletonBox(
+                    width: 16,
+                    height: 16,
+                    radius: 4,
+                  ),
+                  SizedBox(width: 5),
+                  SkeletonBox(
+                    width: 100,
+                    height: 15,
+                    radius: 6,
+                  ),
+                ],
+              ),
+              SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: SkeletonBox(
+                      width: double.infinity,
+                      height: 45,
+                      radius: 12,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: SkeletonBox(
+                      width: double.infinity,
+                      height: 45,
+                      radius: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   // ------------------------------------------------------------
@@ -291,8 +538,12 @@ class Page1View extends GetView<DashboardController> {
                   children: [
                     Text(
                       booking.customerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -382,24 +633,39 @@ class Page1View extends GetView<DashboardController> {
         children: [
           Text(
             booking.customerName,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             booking.serviceName,
-            style: const TextStyle(color: Colors.black54),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.black54,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             booking.scheduledAt != null
                 ? booking.scheduledAt!.toLocal().toString().substring(0, 10)
                 : "--",
-            style: const TextStyle(color: Colors.black54),
+            style: const TextStyle(
+              color: Colors.black54,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.access_time, size: 16, color: Colors.grey),
+              const Icon(
+                Icons.access_time,
+                size: 16,
+                color: Colors.grey,
+              ),
               const SizedBox(width: 5),
               Text(
                 booking.scheduledAt != null
@@ -410,9 +676,19 @@ class Page1View extends GetView<DashboardController> {
                     : "--",
               ),
               const SizedBox(width: 15),
-              const Icon(Icons.directions_car, size: 16, color: Colors.grey),
+              const Icon(
+                Icons.directions_car,
+                size: 16,
+                color: Colors.grey,
+              ),
               const SizedBox(width: 5),
-              Text(booking.vehicle),
+              Expanded(
+                child: Text(
+                  booking.vehicle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 15),

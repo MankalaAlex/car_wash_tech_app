@@ -50,6 +50,16 @@ class BookingsRepository {
     );
   }
 
+  Future<Response> getApiAssignedBookings({
+    Map<String, dynamic>? query,
+  }) async {
+    return await ApiService.get(
+      EndPoints.apigetassignedbookings,
+      queryParameters: query,
+      requireAuthToken: true,
+    );
+  }
+
   Future<Response> getApiBookingHistory({
     Map<String, dynamic>? query,
   }) async {

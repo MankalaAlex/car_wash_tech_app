@@ -56,20 +56,13 @@ class CarStatusView extends GetView<CarStatusController> {
                                   fontSize: 13, color: Colors.black54)),
                           const SizedBox(height: 5),
                           Text(
-                            "premium_interior_exterior".tr,
+                            controller.booking.serviceName.isNotEmpty
+                                ? controller.booking.serviceName
+                                : "premium_interior_exterior".tr,
                             style: const TextStyle(
                                 fontSize: 17, fontWeight: FontWeight.bold),
                           ),
                         ],
-                      ),
-                    ),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(
-                        "assets/car_tech/car1.png",
-                        width: 90,
-                        height: 70,
-                        fit: BoxFit.cover,
                       ),
                     ),
                   ],
@@ -171,37 +164,40 @@ class CarStatusView extends GetView<CarStatusController> {
         ),
 
         // Submit Button
-        bottomNavigationBar: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Obx(() {
-            final canContinue = controller.beforePhotos.isNotEmpty &&
-                controller.afterPhotos.isNotEmpty &&
-                !controller.isLoading.value;
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Obx(() {
+              final canContinue = controller.beforePhotos.isNotEmpty &&
+                  controller.afterPhotos.isNotEmpty &&
+                  !controller.isLoading.value;
 
-            return SizedBox(
-              height: 55,
-              child: ElevatedButton(
-                onPressed:
-                    canContinue ? () => controller.continueToPayment() : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.secondaryLight,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+              return SizedBox(
+                height: 55,
+                child: ElevatedButton(
+                  onPressed:
+                      canContinue ? () => controller.continueToPayment() : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.secondaryLight,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                ),
-                child: controller.isLoading.value
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text(
-                        "continue".tr,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                  child: controller.isLoading.value
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : Text(
+                          "continue".tr,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
-              ),
-            );
-          }),
+                ),
+              );
+            }),
+          ),
         ),
       ),
     );

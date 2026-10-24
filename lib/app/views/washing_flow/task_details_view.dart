@@ -1,5 +1,7 @@
+import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:car_wash_technician/app/controllers/washing_flow/task_details_controller.dart';
 import 'package:car_wash_technician/app/theme/app_theme.dart';
 
@@ -41,20 +43,63 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                         size: 30, color: Colors.black54),
                     const SizedBox(width: 14),
                     Expanded(
-                        child: Text(
-                      controller.booking.customerName,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            controller.booking.customerName,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  controller.booking.customerPhone
+                                          .trim()
+                                          .isEmpty
+                                      ? 'No phone number'
+                                      : controller.booking.customerPhone,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    )),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.blue.withValues(alpha: 0.1),
+                    ),
+                    GestureDetector(
+                      onTap: () async {
+                        final phone = controller.booking.customerPhone.trim();
+
+                        if (phone.isEmpty) {
+                          errorToast('Customer phone number is not available.');
+                          return;
+                        }
+
+                        final uri = Uri(scheme: 'tel', path: phone);
+
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        } else {
+                          errorToast('This device cannot place a call.');
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.blue.withValues(alpha: 0.1),
+                        ),
+                        child: const Icon(Icons.call, color: Colors.blue),
                       ),
-                      child: const Icon(Icons.call, color: Colors.blue),
                     )
                   ],
                 ),
@@ -91,7 +136,7 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _kv("vehicle".tr, controller.booking.vehicle),
+                              _Kv("vehicle".tr, controller.booking.vehicle),
                             ],
                           ),
                         ),
@@ -116,9 +161,9 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _kv("service".tr, controller.booking.serviceName),
+                              _Kv("service".tr, controller.booking.serviceName),
                               const SizedBox(height: 6),
-                              _kv(
+                              _Kv(
                                 "amount".tr,
                                 "₹${controller.booking.amount}",
                               ),
@@ -135,65 +180,65 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
               // ============================
               // LOCATION
               // ============================
-              _card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "location".tr,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on_outlined,
-                            color: Colors.blue),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "address_line1".tr,
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              "address_line2".tr,
-                              style: const TextStyle(color: Colors.black54),
-                            ),
-                          ],
-                        )
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        "assets/car_tech/map.png",
-                        height: 180,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(Icons.navigation, color: Colors.blue),
-                        label: Text(
-                          "get_directions".tr,
-                          style: const TextStyle(color: Colors.blue),
-                        ),
-                      ),
-                    )
-                  ],
-                ),
-              ),
+              // _card(
+              //   child: Column(
+              //     crossAxisAlignment: CrossAxisAlignment.start,
+              //     children: [
+              //       Text(
+              //         "location".tr,
+              //         style: const TextStyle(
+              //           fontSize: 15,
+              //           fontWeight: FontWeight.bold,
+              //           color: Colors.black87,
+              //         ),
+              //       ),
+              //       const SizedBox(height: 10),
+              //       Row(
+              //         children: [
+              //           const Icon(Icons.location_on_outlined,
+              //               color: Colors.blue),
+              //           const SizedBox(width: 10),
+              //           Column(
+              //             crossAxisAlignment: CrossAxisAlignment.start,
+              //             children: [
+              //               Text(
+              //                 "address_line1".tr,
+              //                 style: const TextStyle(
+              //                     fontSize: 16, fontWeight: FontWeight.w600),
+              //               ),
+              //               const SizedBox(height: 3),
+              //               Text(
+              //                 "address_line2".tr,
+              //                 style: const TextStyle(color: Colors.black54),
+              //               ),
+              //             ],
+              //           )
+              //         ],
+              //       ),
+              //       const SizedBox(height: 12),
+              //       ClipRRect(
+              //         borderRadius: BorderRadius.circular(12),
+              //         child: Image.asset(
+              //           "assets/car_tech/map.png",
+              //           height: 180,
+              //           width: double.infinity,
+              //           fit: BoxFit.cover,
+              //         ),
+              //       ),
+              //       const SizedBox(height: 12),
+              //       Center(
+              //         child: TextButton.icon(
+              //           onPressed: () {},
+              //           icon: const Icon(Icons.navigation, color: Colors.blue),
+              //           label: Text(
+              //             "get_directions".tr,
+              //             style: const TextStyle(color: Colors.blue),
+              //           ),
+              //         ),
+              //       )
+              //     ],
+              //   ),
+              // ),
 
               const SizedBox(height: 18),
 
@@ -227,26 +272,29 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
         // ============================
         // START TASK BUTTON
         // ============================
-        bottomNavigationBar: Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            height: 55,
-            child: ElevatedButton(
-              onPressed: () {
-                controller.startWork();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.secondaryLight,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+              height: 55,
+              child: ElevatedButton(
+                onPressed: () {
+                  controller.startWork();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.secondaryLight,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-              ),
-              child: Text(
-                "start_task".tr,
-                style: const TextStyle(
-                  fontSize: 17,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
+                child: Text(
+                  "start_task".tr,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
@@ -277,10 +325,10 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
   }
 }
 
-class _kv extends StatelessWidget {
+class _Kv extends StatelessWidget {
   final String k;
   final String v;
-  const _kv(this.k, this.v);
+  const _Kv(this.k, this.v);
 
   @override
   Widget build(BuildContext context) {

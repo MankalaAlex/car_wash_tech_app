@@ -134,85 +134,85 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
                       // --------------------------------
                       // TIME ROW
                       // --------------------------------
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.borderLightGrayLight,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    "start_time".tr,
-                                    style: const TextStyle(
-                                      color: Colors.black45,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  const Row(
-                                    children: [
-                                      Icon(Icons.access_time,
-                                          size: 16, color: Colors.black54),
-                                      SizedBox(width: 5),
-                                      Text(
-                                        "10:00 AM",
-                                        style: TextStyle(
-                                          color: Colors.black87,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                ],
-                              ),
-                            ),
-                            Container(
-                              width: 1,
-                              height: 30,
-                              color: Colors.black12,
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    "end_time".tr,
-                                    style: const TextStyle(
-                                      color: Colors.black45,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  const Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        "11:30 AM",
-                                        style: TextStyle(
-                                          color: Colors.black87,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      SizedBox(width: 5),
-                                      Icon(Icons.access_time,
-                                          size: 16, color: Colors.black54),
-                                    ],
-                                  )
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      // Container(
+                      //   padding: const EdgeInsets.all(16),
+                      //   decoration: BoxDecoration(
+                      //     color: AppColors.borderLightGrayLight,
+                      //     borderRadius: BorderRadius.circular(18),
+                      //   ),
+                      //   child: Row(
+                      //     children: [
+                      //       Expanded(
+                      //         child: Column(
+                      //           crossAxisAlignment: CrossAxisAlignment.start,
+                      //           children: [
+                      //             Text(
+                      //               "start_time".tr,
+                      //               style: const TextStyle(
+                      //                 color: Colors.black45,
+                      //                 fontSize: 12,
+                      //                 fontWeight: FontWeight.w600,
+                      //               ),
+                      //             ),
+                      //             const SizedBox(height: 6),
+                      //             const Row(
+                      //               children: [
+                      //                 Icon(Icons.access_time,
+                      //                     size: 16, color: Colors.black54),
+                      //                 SizedBox(width: 5),
+                      //                 Text(
+                      //                   "10:00 AM",
+                      //                   style: TextStyle(
+                      //                     color: Colors.black87,
+                      //                     fontSize: 15,
+                      //                     fontWeight: FontWeight.w600,
+                      //                   ),
+                      //                 ),
+                      //               ],
+                      //             )
+                      //           ],
+                      //         ),
+                      //       ),
+                      //       Container(
+                      //         width: 1,
+                      //         height: 30,
+                      //         color: Colors.black12,
+                      //       ),
+                      //       Expanded(
+                      //         child: Column(
+                      //           crossAxisAlignment: CrossAxisAlignment.end,
+                      //           children: [
+                      //             Text(
+                      //               "end_time".tr,
+                      //               style: const TextStyle(
+                      //                 color: Colors.black45,
+                      //                 fontSize: 12,
+                      //                 fontWeight: FontWeight.w600,
+                      //               ),
+                      //             ),
+                      //             const SizedBox(height: 6),
+                      //             const Row(
+                      //               mainAxisAlignment: MainAxisAlignment.end,
+                      //               children: [
+                      //                 Text(
+                      //                   "11:30 AM",
+                      //                   style: TextStyle(
+                      //                     color: Colors.black87,
+                      //                     fontSize: 15,
+                      //                     fontWeight: FontWeight.w600,
+                      //                   ),
+                      //                 ),
+                      //                 SizedBox(width: 5),
+                      //                 Icon(Icons.access_time,
+                      //                     size: 16, color: Colors.black54),
+                      //               ],
+                      //             )
+                      //           ],
+                      //         ),
+                      //       ),
+                      //     ],
+                      //   ),
+                      // ),
 
                       const SizedBox(height: 25),
 
@@ -242,38 +242,35 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
                     ],
                   ),
                 ),
-
-                const SizedBox(height: 40),
-
-                // ===============================
-                // BACK TO DASHBOARD BUTTON
-                // ===============================
-                SizedBox(
-                  width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Get.toNamed(Routes.dashboard);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.secondaryLight,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Text(
-                      "back_to_dashboard".tr,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+            child: SizedBox(
+              width: double.infinity,
+              height: 55,
+              child: ElevatedButton(
+                onPressed: () {
+                  Get.offAllNamed(Routes.dashboard);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.secondaryLight,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-
-                const SizedBox(height: 30),
-              ],
+                child: Text(
+                  "back_to_dashboard".tr,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ),
           ),
         ),

@@ -31,6 +31,8 @@ class DashboardController extends GetxController {
   var todaysTasks = <BookingModel>[].obs;
 
   var isLoading = false.obs;
+  // Currently active booking to continue work on (ASSIGNED / ARRIVED / IN_PROGRESS)
+  Rxn<BookingModel> activeBooking = Rxn<BookingModel>();
   RxString employeeName = ''.obs;
   RxString designation = ''.obs;
 
@@ -103,6 +105,7 @@ class DashboardController extends GetxController {
       if (!pendingBookings.any((b) => b.id == booking.id)) {
         pendingBookings.insert(0, booking);
         calculateSummary();
+        _updateActiveBooking();
       }
     } catch (e) {
       print("booking_created parse error: $e");
@@ -133,13 +136,79 @@ class DashboardController extends GetxController {
         todaysTasks[index] = updated;
       } else if (expectedStatus == "ASSIGNED") {
         final booking = BookingModel.fromJson(raw);
+
+        todaysTasks.removeWhere((b) => b.id == booking.id);
         todaysTasks.insert(0, booking);
       }
 
       calculateSummary();
+      _updateActiveBooking();
     } catch (e) {
       print("Error handling status change event: $e");
     }
+  }
+
+  /// Determine and set the active booking (priority: IN_PROGRESS > ARRIVED > ASSIGNED)
+  void _updateActiveBooking() {
+    try {
+      if (todaysTasks.isEmpty) {
+        activeBooking.value = null;
+        return;
+      }
+
+      final inProgressList =
+          todaysTasks.where((b) => b.status == "IN_PROGRESS").toList();
+      if (inProgressList.isNotEmpty) {
+        activeBooking.value = inProgressList.first;
+        return;
+      }
+
+      final arrivedList =
+          todaysTasks.where((b) => b.status == "ARRIVED").toList();
+      if (arrivedList.isNotEmpty) {
+        activeBooking.value = arrivedList.first;
+        return;
+      }
+
+      final assignedList =
+          todaysTasks.where((b) => b.status == "ASSIGNED").toList();
+      if (assignedList.isNotEmpty) {
+        activeBooking.value = assignedList.first;
+        return;
+      }
+
+      // No active bookings found
+      activeBooking.value = null;
+    } catch (e) {
+      print("_updateActiveBooking error: $e");
+      activeBooking.value = null;
+    }
+  }
+
+  /// Continue work handler - navigates to appropriate screen based on status
+  void continueWork(BookingModel booking) {
+    final status = booking.status;
+
+    if (status == "IN_PROGRESS") {
+      // Go to car status (continue work in-progress)
+      Get.toNamed(Routes.carstatus, arguments: booking);
+      return;
+    }
+
+    if (status == "ARRIVED") {
+      // ARRIVED: go to Task Details (ARRIVED workflow)
+      Get.toNamed(Routes.taskDetails, arguments: booking);
+      return;
+    }
+
+    if (status == "ASSIGNED") {
+      // ASSIGNED: go to Task Details (technician can view details/accept/start)
+      Get.toNamed(Routes.custLocation, arguments: booking);
+      return;
+    }
+
+    // For any other status, do nothing
+    print("continueWork: no action for status: $status");
   }
 
   Future<void> initData() async {
@@ -147,45 +216,47 @@ class DashboardController extends GetxController {
     try {
       // Run both API calls in parallel
       await Future.wait([
+        loadEmployeeData(),
         fetchPendingBookings(),
+        fetchAssignedBookings(),
         fetchBookingHistory(),
       ]);
 
-      // Populate today's tasks from assigned bookings
-      populateTodaysTasks();
       calculateSummary();
+      _updateActiveBooking();
     } finally {
       isLoading(false);
     }
   }
 
-  void populateTodaysTasks() {
-    // Get today's assigned bookings from history
-    final assignedToday = historyBookings
-        .where((b) => b.status == "ASSIGNED" && isToday(b.updatedAt))
-        .toList();
-    todaysTasks.assignAll(
-      assignedToday
-          .map((h) => BookingModel(
-                id: h.id,
-                bookingCode: h.bookingCode,
-                customerId: h.customerId,
-                customerName: h.customerName,
-                vehicle: h.vehicle,
-                serviceId: h.serviceId,
-                serviceName: h.serviceName,
-                scheduledAt: h.scheduledAt,
-                washerId: h.washerId,
-                washerName: h.washerName,
-                status: h.status,
-                amount: h.amount,
-                createdAt: h.createdAt,
-                updatedAt: h.updatedAt,
-                slotId: h.slotId,
-              ))
-          .toList(),
-    );
-  }
+  // void populateTodaysTasks() {
+  //   // Get today's assigned bookings from history
+  //   final assignedToday = historyBookings
+  //       .where((b) => b.status == "ASSIGNED" && isToday(b.updatedAt))
+  //       .toList();
+  //   todaysTasks.assignAll(
+  //     assignedToday
+  //         .map((h) => BookingModel(
+  //               id: h.id,
+  //               bookingCode: h.bookingCode,
+  //               customerId: h.customerId,
+  //               customerName: h.customerName,
+  //               customerPhone: h.customerPhone,
+  //               vehicle: h.vehicle,
+  //               serviceId: h.serviceId,
+  //               serviceName: h.serviceName,
+  //               scheduledAt: h.scheduledAt,
+  //               washerId: h.washerId,
+  //               washerName: h.washerName,
+  //               status: h.status,
+  //               amount: h.amount,
+  //               createdAt: h.createdAt,
+  //               updatedAt: h.updatedAt,
+  //               slotId: h.slotId,
+  //             ))
+  //         .toList(),
+  //   );
+  // }
 
   bool isToday(DateTime? date) {
     if (date == null) return false;
@@ -209,8 +280,11 @@ class DashboardController extends GetxController {
     }
 
     /// ACCEPTED TODAY (status became ASSIGNED today)
-    for (var booking in historyBookings) {
-      if (booking.status == "ASSIGNED" && isToday(booking.updatedAt)) {
+    /// ACCEPTED / ACTIVE TODAY
+    for (var booking in todaysTasks) {
+      if (booking.status == "ASSIGNED" ||
+          booking.status == "ARRIVED" ||
+          booking.status == "IN_PROGRESS") {
         accepted++;
       }
     }
@@ -258,6 +332,41 @@ class DashboardController extends GetxController {
   }
 
   // ---------------------------------------
+  // ACCEPTED BOOKING
+  // ---------------------------------------
+  Future<void> fetchAssignedBookings() async {
+    try {
+      final employeeId = await SharedPrefsHelper.getString("employeeId");
+
+      if (employeeId.isEmpty) {
+        errorToast("employee_id_not_found".tr);
+        return;
+      }
+
+      final response = await repository.getApiAssignedBookings(
+        query: {
+          "employee_id": employeeId,
+        },
+      );
+
+      final data = response.data?["bookings"] ?? [];
+
+      if (data is List) {
+        todaysTasks.assignAll(
+          data.map((e) => BookingModel.fromJson(e)).toList(),
+        );
+      } else {
+        print(
+          "fetchAssignedBookings: unexpected data format: ${response.data}",
+        );
+      }
+    } catch (e) {
+      print("Error fetching assigned bookings: $e");
+      //errorToast("failed_to_load_assigned_bookings".tr);
+    }
+  }
+
+  // ---------------------------------------
   // ACCEPT BOOKING
   // ---------------------------------------
   Future<void> acceptBooking(BookingModel booking) async {
@@ -278,8 +387,9 @@ class DashboardController extends GetxController {
       // remove from pending
       pendingBookings.removeWhere((b) => b.id == booking.id);
 
-      // add into today's task
-      todaysTasks.add(newBooking);
+      todaysTasks.removeWhere((b) => b.id == newBooking.id);
+      todaysTasks.insert(0, newBooking);
+
       calculateSummary();
 
       successToast("booking_assigned".tr);
@@ -302,13 +412,53 @@ class DashboardController extends GetxController {
 
       await repository.postRejectBooking(body);
 
-      pendingBookings.removeWhere((b) => b.id == booking.id);
-      calculateSummary();
       successToast("booking_rejected".tr);
+
+      await refreshAll();
     } catch (e) {
+      print("Error rejecting booking: $e");
       errorToast("failed_to_reject_booking".tr);
     }
   }
+  // Future<void> rejectBooking(BookingModel booking) async {
+  //   try {
+  //     final empId = await SharedPrefsHelper.getString("employeeId");
+
+  //     final body = {
+  //       "booking_id": booking.id,
+  //       "employee_id": empId,
+  //     };
+
+  //     // Call reject API
+  //     await repository.postRejectBooking(body);
+
+  //     successToast("booking_rejected".tr);
+
+  //     // Refresh the entire dashboard
+  //     await refreshAll();
+  //   } catch (e) {
+  //     print("Error rejecting booking: $e");
+  //     errorToast("failed_to_reject_booking".tr);
+  //   }
+  // }
+  // Future<void> rejectBooking(BookingModel booking) async {
+  //   try {
+  //     final empId = await SharedPrefsHelper.getString("employeeId");
+
+  //     final body = {
+  //       "booking_id": booking.id,
+  //       "employee_id": empId,
+  //     };
+
+  //     await repository.postRejectBooking(body);
+
+  //     pendingBookings.removeWhere((b) => b.id == booking.id);
+  //     calculateSummary();
+  //     successToast("booking_rejected".tr);
+  //   } catch (e) {
+  //     errorToast("failed_to_reject_booking".tr);
+  //   }
+  // }
 
   // ---------------------------------------
   // HISTORY
@@ -400,19 +550,41 @@ class DashboardController extends GetxController {
 
   /// Pull-to-refresh handler for the entire dashboard.
   /// Prevents duplicate concurrent refreshes.
+  // Future<void> refreshAll() async {
+  //   if (isRefreshing.value) return;
+  //   isRefreshing.value = true;
+  //   try {
+  //     await Future.wait([
+  //       loadEmployeeData(),
+  //       fetchPendingBookings(),
+  //       fetchBookingHistory(),
+  //     ]);
+
+  //     populateTodaysTasks();
+  //     calculateSummary();
+  //   } finally {
+  //     isRefreshing.value = false;
+  //   }
+  // }
   Future<void> refreshAll() async {
     if (isRefreshing.value) return;
+
     isRefreshing.value = true;
+    isLoading.value = true;
+
     try {
       await Future.wait([
         loadEmployeeData(),
         fetchPendingBookings(),
+        fetchAssignedBookings(),
         fetchBookingHistory(),
       ]);
 
-      populateTodaysTasks();
+      //populateTodaysTasks();
       calculateSummary();
+      _updateActiveBooking();
     } finally {
+      isLoading.value = false;
       isRefreshing.value = false;
     }
   }

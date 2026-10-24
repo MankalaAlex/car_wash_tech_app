@@ -54,79 +54,43 @@ class CarStatusController extends GetxController {
     }
   }
 
-  Future<void> _pickVideo({
-    required ImageSource source,
-    required bool isBefore,
-  }) async {
-    final XFile? video = await picker.pickVideo(source: source);
-
-    if (video == null) return;
-
-    final file = File(video.path);
-
-    if (isBefore) {
-      beforeVideos.add(file);
-    } else {
-      afterVideos.add(file);
-    }
-  }
-
   void showImageSourceSheet({required bool isBefore}) {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt),
-              title: Text("camera".tr),
-              onTap: () {
-                Get.back();
-                _pickImage(
-                  source: ImageSource.camera,
-                  isBefore: isBefore,
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: Text("gallery".tr),
-              onTap: () {
-                Get.back();
-                _pickImage(
-                  source: ImageSource.gallery,
-                  isBefore: isBefore,
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.videocam),
-              title: Text("record_video".tr),
-              onTap: () {
-                Get.back();
-                _pickVideo(
-                  source: ImageSource.camera,
-                  isBefore: isBefore,
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.video_library),
-              title: Text("pick_video".tr),
-              onTap: () {
-                Get.back();
-                _pickVideo(
-                  source: ImageSource.gallery,
-                  isBefore: isBefore,
-                );
-              },
-            ),
-          ],
+      SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt),
+                title: Text("camera".tr),
+                onTap: () {
+                  Get.back();
+                  _pickImage(
+                    source: ImageSource.camera,
+                    isBefore: isBefore,
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: Text("gallery".tr),
+                onTap: () {
+                  Get.back();
+                  _pickImage(
+                    source: ImageSource.gallery,
+                    isBefore: isBefore,
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

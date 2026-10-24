@@ -129,6 +129,8 @@ const Map<String, String> arSA = {
   "no_tasks_available": "لا توجد مهام.",
   "no_pending_tasks_available": "لا توجد مهام معلقة.",
   "start_work": "ابدأ العمل",
+  "already_have_active_service":
+      "لديك خدمة نشطة بالفعل. أكملها قبل قبول خدمة أخرى.",
   "something_went_wrong": "حدث خطأ ما",
   "customer_location": "موقع العميل",
   "navigate": "تنقل",

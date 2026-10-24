@@ -3,6 +3,7 @@ class BookingModel {
   final String bookingCode;
   final String customerId;
   final String customerName;
+  final String customerPhone;
   final String vehicle;
   final String serviceId;
   final String serviceName;
@@ -34,6 +35,7 @@ class BookingModel {
     required this.bookingCode,
     required this.customerId,
     required this.customerName,
+    required this.customerPhone,
     required this.vehicle,
     required this.serviceId,
     required this.serviceName,
@@ -64,6 +66,7 @@ class BookingModel {
       bookingCode: json["booking_code"] ?? "",
       customerId: json["customer_id"]?.toString() ?? "",
       customerName: json["customer_name"] ?? "",
+      customerPhone: json["customer_phone"] ?? "",
       vehicle: json["vehicle"] ?? "",
       serviceId: json["service_id"]?.toString() ?? "",
       serviceName: json["service_name"] ?? "",

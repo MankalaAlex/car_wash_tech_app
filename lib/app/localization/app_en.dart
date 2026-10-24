@@ -132,6 +132,8 @@ const Map<String, String> enUS = {
   "no_tasks_available": "No tasks available.",
   "no_pending_tasks_available": "No pending tasks available.",
   "start_work": "Start Work",
+  "already_have_active_service":
+      "You already have an active service. Complete it before accepting another.",
   "something_went_wrong": "Something went wrong",
   "customer_location": "Customer Location",
   "navigate": "Navigate",
