@@ -1,3 +1,5 @@
+import '../../helpers/service_localization.dart';
+
 class BookingModel {
   final String id;
   final String bookingCode;
@@ -7,6 +9,10 @@ class BookingModel {
   final String vehicle;
   final String serviceId;
   final String serviceName;
+  final String? serviceNameEn;
+  final String? serviceNameAr;
+  final String? serviceDescriptionEn;
+  final String? serviceDescriptionAr;
   final DateTime? scheduledAt;
   final String washerId;
   final String washerName;
@@ -40,6 +46,10 @@ class BookingModel {
     required this.serviceId,
     required this.serviceName,
     required this.scheduledAt,
+    this.serviceNameEn,
+    this.serviceNameAr,
+    this.serviceDescriptionEn,
+    this.serviceDescriptionAr,
     required this.washerId,
     required this.washerName,
     required this.status,
@@ -70,6 +80,10 @@ class BookingModel {
       vehicle: json["vehicle"] ?? "",
       serviceId: json["service_id"]?.toString() ?? "",
       serviceName: json["service_name"] ?? "",
+      serviceNameEn: json["service_name_en"],
+      serviceNameAr: json["service_name_ar"],
+      serviceDescriptionEn: json["service_description_en"],
+      serviceDescriptionAr: json["service_description_ar"],
       scheduledAt: DateTime.tryParse(json["scheduled_at"] ?? ""),
       washerId: json["washer_id"]?.toString() ?? "",
       washerName: json["washer_name"] ?? "",
@@ -103,4 +117,29 @@ class BookingModel {
       addressLabel: json["address_label"],
     );
   }
+
+  /// Service name in the technician's selected language.
+  String get localizedServiceName => localizedServiceNameFor(
+        fallback: serviceName,
+        nameEn: serviceNameEn,
+        nameAr: serviceNameAr,
+      );
+
+  /// Full address shown on booking cards (formatted address preferred).
+  String get displayAddress {
+    final full = (formattedAddress ?? '').trim();
+    if (full.isNotEmpty) return full;
+    final parts = <String>[
+      if ((houseNumber ?? '').trim().isNotEmpty) houseNumber!.trim(),
+      if ((address ?? '').trim().isNotEmpty) address!.trim(),
+      if ((landmark ?? '').trim().isNotEmpty) landmark!.trim(),
+    ];
+    return parts.join(', ');
+  }
+
+  /// Service description in the technician's selected language.
+  String get localizedServiceDescription => localizedServiceDescriptionFor(
+        descriptionEn: serviceDescriptionEn,
+        descriptionAr: serviceDescriptionAr,
+      );
 }

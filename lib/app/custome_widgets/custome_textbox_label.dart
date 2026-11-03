@@ -81,7 +81,7 @@ class CustomeTextBoxLabel extends StatelessWidget {
         TextFormField(
           key: key,
           initialValue: initialValue,
-          textAlign: textAlign ?? TextAlign.left,
+          textAlign: textAlign ?? TextAlign.start,
           validator: validator,
           controller: controller,
           readOnly: realOnly,
@@ -114,8 +114,11 @@ class CustomeTextBoxLabel extends StatelessWidget {
             errorStyle: TextStyle(color: customTheme.errorColor),
             hintText: hintText,
             hintStyle: textTheme.bodySmall,
-            contentPadding: contentPadding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-            fillColor: enabled ? Colors.transparent : const Color.fromARGB(255, 244, 249, 253),
+            contentPadding: contentPadding ??
+                const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            fillColor: enabled
+                ? Colors.transparent
+                : const Color.fromARGB(255, 244, 249, 253),
             filled: true,
             disabledBorder: OutlineInputBorder(
               borderSide: BorderSide(

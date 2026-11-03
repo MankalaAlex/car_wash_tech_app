@@ -202,7 +202,8 @@ class ApiService {
                 if (code == "ACCOUNT_DEACTIVATED") {
                   final msg = respData["error"] ?? respData["message"];
                   debugPrint(
-                      '[API] ACCOUNT_DEACTIVATED detected; message: ${msg?.toString()}');
+                    '[API] ACCOUNT_DEACTIVATED detected; message: ${msg?.toString()}',
+                  );
                   AccountDeactivationService.showDeactivatedDialog(
                     message: msg?.toString(),
                   );
@@ -232,7 +233,32 @@ class ApiService {
               //   barrierColor: Constants.bgBackDropColor,
               //   barrierDismissible: false, // Prevents closing the dialog by tapping outside
               // );
-              logout();
+              //
+              // Only log out when the failed request actually carried the
+              // current session token. A request sent without a token
+              // ("Bearer null") or with a stale token would otherwise trigger
+              // logout() repeatedly — an endless loop that floods the API and
+              // wipes any session the user tries to create after logging in.
+              final authHeader =
+                  error.requestOptions.headers['Authorization']?.toString() ??
+                  '';
+              final requestToken = authHeader.startsWith('Bearer ')
+                  ? authHeader.substring(7).trim()
+                  : '';
+              final currentToken =
+                  await FlutterSecureStore().getSingleValue(
+                    SharedPrefsHelper.accessToken,
+                  ) ??
+                  '';
+              final hasCurrentToken =
+                  requestToken.isNotEmpty &&
+                  requestToken.toLowerCase() != 'null' &&
+                  currentToken.isNotEmpty &&
+                  requestToken == currentToken;
+
+              if (hasCurrentToken) {
+                logout();
+              }
               return handler.next(error);
             }
             // if (error.response?.statusCode == 303) {
@@ -388,7 +414,8 @@ class ApiService {
       _addInterceptors();
       try {
         debugPrint(
-            '[API] getWithTimeout: GET $endpoint query=$queryParameters timeout=$timeoutSeconds');
+          '[API] getWithTimeout: GET $endpoint query=$queryParameters timeout=$timeoutSeconds',
+        );
         final response = await dio.get(
           endpoint,
           queryParameters: queryParameters,
@@ -403,7 +430,8 @@ class ApiService {
           ),
         );
         debugPrint(
-            '[API] getWithTimeout: response status=${response.statusCode}');
+          '[API] getWithTimeout: response status=${response.statusCode}',
+        );
 
         return response;
       } catch (error) {
@@ -450,6 +478,8 @@ class ApiService {
 
   static Future<dynamic> delete(
     String endpoint, {
+    Map<String, dynamic>? body,
+    Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
     bool requireAuthToken = true,
   }) async {
@@ -457,6 +487,8 @@ class ApiService {
     try {
       final response = await dio.delete(
         endpoint,
+        data: body != null ? jsonEncode(body) : null,
+        queryParameters: queryParameters,
         options: Options(
           headers: await _mergeHeaders(
             headers,

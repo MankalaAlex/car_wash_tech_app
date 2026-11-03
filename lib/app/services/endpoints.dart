@@ -14,4 +14,18 @@ class EndPoints {
   static const apiTechnicianLogout = 'employee/logout';
   static const apiPostUploadImages = 'employee/bookings/upload-images';
   static const apiPostnavigationroute = 'employee/navigation/route';
+
+  //forgot password
+  static const apiPostForgotPasswordSendOtp =
+      'employee/forgot-password/send-otp';
+  static const apiPostForgotPasswordResendOtp =
+      'employee/forgot-password/resend-otp';
+  static const apiPostForgotPasswordVerifyOtp =
+      'employee/forgot-password/verify-otp';
+  static const apiPostForgotPasswordResetPassword =
+      'employee/forgot-password/reset-password';
+
+  //push notifications (FCM device token)
+  static const apiPostFcmToken = 'employee/fcm-token';
+  static const apiDeleteFcmToken = 'employee/fcm-token';
 }

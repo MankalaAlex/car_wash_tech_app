@@ -5,6 +5,11 @@ abstract class Routes {
 
   static const otpPage = '/otp_view_page';
 
+  //forgot password
+  static const forgotPassword = '/forgot_password_view';
+  static const forgotPasswordOtp = '/forgot_password_otp_view';
+  static const resetPassword = '/reset_password_view';
+
   //dashboard
   static const dashboard = '/dashboard_view';
   static const alltasks = '/all_tasks_view';

@@ -1,8 +1,7 @@
+import '../../helpers/service_localization.dart';
+
 class Historymodel {
-  Historymodel({
-    required this.success,
-    required this.bookings,
-  });
+  Historymodel({required this.success, required this.bookings});
 
   final bool success;
   final List<HistoryBookingModel> bookings;
@@ -30,6 +29,10 @@ class HistoryBookingModel {
     required this.serviceId,
     required this.serviceName,
     required this.scheduledAt,
+    this.serviceNameEn,
+    this.serviceNameAr,
+    this.serviceDescriptionEn,
+    this.serviceDescriptionAr,
     required this.washerId,
     required this.washerName,
     required this.status,
@@ -49,6 +52,10 @@ class HistoryBookingModel {
   final String vehicle;
   final String serviceId;
   final String serviceName;
+  final String? serviceNameEn;
+  final String? serviceNameAr;
+  final String? serviceDescriptionEn;
+  final String? serviceDescriptionAr;
   final DateTime? scheduledAt;
   final String washerId;
   final String washerName;
@@ -71,6 +78,10 @@ class HistoryBookingModel {
       vehicle: json["vehicle"] ?? "",
       serviceId: json["service_id"]?.toString() ?? "",
       serviceName: json["service_name"] ?? "",
+      serviceNameEn: json["service_name_en"],
+      serviceNameAr: json["service_name_ar"],
+      serviceDescriptionEn: json["service_description_en"],
+      serviceDescriptionAr: json["service_description_ar"],
       scheduledAt: DateTime.tryParse(json["scheduled_at"] ?? ""),
       washerId: json["washer_id"] ?? "",
       washerName: json["washer_name"] ?? "",
@@ -105,6 +116,19 @@ class HistoryBookingModel {
 
   List<String> get afterVideos =>
       videos.where((v) => v.type == "AFTER").map((v) => v.url).toList();
+
+  /// Service name in the technician's selected language.
+  String get localizedServiceName => localizedServiceNameFor(
+    fallback: serviceName,
+    nameEn: serviceNameEn,
+    nameAr: serviceNameAr,
+  );
+
+  /// Service description in the technician's selected language.
+  String get localizedServiceDescription => localizedServiceDescriptionFor(
+    descriptionEn: serviceDescriptionEn,
+    descriptionAr: serviceDescriptionAr,
+  );
 }
 
 class BookingImage {
@@ -114,10 +138,7 @@ class BookingImage {
   BookingImage({required this.url, required this.type});
 
   factory BookingImage.fromJson(Map<String, dynamic> json) {
-    return BookingImage(
-      url: json["image_url"],
-      type: json["image_type"],
-    );
+    return BookingImage(url: json["image_url"], type: json["image_type"]);
   }
 }
 
@@ -128,9 +149,6 @@ class BookingVideo {
   BookingVideo({required this.url, required this.type});
 
   factory BookingVideo.fromJson(Map<String, dynamic> json) {
-    return BookingVideo(
-      url: json["video_url"],
-      type: json["video_type"],
-    );
+    return BookingVideo(url: json["video_url"], type: json["video_type"]);
   }
 }

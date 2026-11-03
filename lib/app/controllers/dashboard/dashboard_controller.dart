@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:car_wash_technician/app/helpers/secure_store.dart';
 import 'package:car_wash_technician/app/helpers/shared_preferences.dart';
 import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
@@ -22,8 +24,55 @@ class DashboardController extends GetxController {
   var todaysEarnings = 0.obs;
 
   var selectedIndex = 0.obs;
+
+  /// Guards against overlapping tab refreshes (fast tab tapping).
+  bool _isTabRefreshing = false;
+
+  /// Bottom navigation tap: switch tab and reload that tab's data.
   void updateIndex(int index) {
     selectedIndex.value = index;
+    refreshTab(index);
+  }
+
+  /// Reloads the data used by the tapped tab.
+  /// Runs silently (no full-page skeleton) so the tab keeps showing the
+  /// previous data until the fresh response arrives.
+  Future<void> refreshTab(int index) async {
+    if (_isTabRefreshing) return;
+    _isTabRefreshing = true;
+
+    debugPrint("[tab] refresh tab #$index");
+
+    try {
+      switch (index) {
+        // HOME
+        case 0:
+          await Future.wait([
+            loadEmployeeData(),
+            fetchPendingBookings(),
+            fetchAssignedBookings(),
+            fetchBookingHistory(),
+          ]);
+          calculateSummary();
+          _updateActiveBooking();
+          loadTechnicianLocation(); // refresh the distance row
+          break;
+
+        // HISTORY
+        case 1:
+          await fetchBookingHistory();
+          break;
+
+        // PROFILE
+        case 2:
+          await loadEmployeeData();
+          break;
+      }
+    } catch (e) {
+      debugPrint("refreshTab($index) error: $e");
+    } finally {
+      _isTabRefreshing = false;
+    }
   }
 
   // USING SINGLE MODEL
@@ -31,6 +80,25 @@ class DashboardController extends GetxController {
   var todaysTasks = <BookingModel>[].obs;
 
   var isLoading = false.obs;
+
+  // ---------------------------------------
+  // TECHNICIAN LOCATION → DISTANCE TO BOOKING
+  // ---------------------------------------
+  /// True only while the technician location is being resolved.
+  /// Kept separate from [isLoading] so the distance label can show its own
+  /// skeleton while the rest of the card is already rendered from the API.
+  var isDistanceLoading = false.obs;
+
+  /// Distance in metres per booking id.
+  /// Missing entry => the row is not shown at all.
+  final RxMap<String, double> bookingDistances = <String, double>{}.obs;
+
+  Position? _technicianPosition;
+
+  /// Straight-line distance (metres) between the technician and the booking
+  /// location, or null when it could not be determined.
+  double? distanceOf(BookingModel booking) => bookingDistances[booking.id];
+
   // Currently active booking to continue work on (ASSIGNED / ARRIVED / IN_PROGRESS)
   Rxn<BookingModel> activeBooking = Rxn<BookingModel>();
   RxString employeeName = ''.obs;
@@ -51,9 +119,142 @@ class DashboardController extends GetxController {
     await loadEmployeeData();
     await initData();
     _setupSocketListeners();
+
+    // Fire-and-forget: resolving the location must never block the dashboard.
+    loadTechnicianLocation();
   }
 
-//////////////////////////////////////////
+  // ---------------------------------------
+  // LOCATION → DISTANCE
+  // ---------------------------------------
+  /// Resolves the technician position and recalculates the distances to the
+  /// pending bookings.
+  /// Fails silently: when the position cannot be obtained, no distance is
+  /// shown in the cards.
+  Future<void> loadTechnicianLocation() async {
+    if (isDistanceLoading.value) return;
+    isDistanceLoading.value = true;
+
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        debugPrint("[distance] location service is disabled -> no distance");
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        debugPrint("[distance] permission $permission -> no distance");
+        return;
+      }
+
+      final position = await _resolvePosition();
+
+      if (position == null) {
+        debugPrint("[distance] no position available -> no distance");
+        return;
+      }
+
+      _technicianPosition = position;
+
+      debugPrint(
+        "[distance] technician at ${position.latitude},${position.longitude}",
+      );
+
+      _recalculateDistances();
+    } catch (e) {
+      // Timeouts, denied location, no fix, ... -> simply no distance shown.
+      debugPrint("[distance] loadTechnicianLocation error: $e");
+    } finally {
+      isDistanceLoading.value = false;
+    }
+  }
+
+  /// Gets the technician position from the device.
+  ///
+  /// A **fresh GPS fix is always preferred** — the cached "last known" position
+  /// can be hours old and would produce a wrong distance. The cache is only
+  /// used as a fallback when the device cannot deliver a live fix.
+  Future<Position?> _resolvePosition() async {
+    // 1) Live fix from the device (GPS / fused provider).
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+    } catch (e) {
+      debugPrint("[distance] getCurrentPosition(high) failed: $e");
+    }
+
+    // 2) Retry with a coarser accuracy (fast on weak GPS signal).
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
+    } catch (e) {
+      debugPrint("[distance] getCurrentPosition(medium) failed: $e");
+    }
+
+    // 3) Last resort: cached fix from the OS.
+    try {
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) {
+        debugPrint(
+          "[distance] fell back to cached position "
+          "${lastKnown.latitude},${lastKnown.longitude}",
+        );
+      }
+      return lastKnown;
+    } catch (e) {
+      debugPrint("[distance] getLastKnownPosition failed: $e");
+      return null;
+    }
+  }
+
+  /// Fills [bookingDistances] for the current pending bookings.
+  void _recalculateDistances() {
+    final position = _technicianPosition;
+
+    if (position == null) {
+      bookingDistances.clear();
+      return;
+    }
+
+    final result = <String, double>{};
+
+    for (final booking in pendingBookings) {
+      final lat = booking.latitude;
+      final lng = booking.longitude;
+
+      if (lat == null || lng == null) {
+        debugPrint("[distance] booking ${booking.id} has no coordinates");
+        continue;
+      }
+
+      result[booking.id] = Geolocator.distanceBetween(
+        position.latitude,
+        position.longitude,
+        lat,
+        lng,
+      );
+    }
+
+    debugPrint("[distance] computed ${result.length} distance(s)");
+    bookingDistances.assignAll(result);
+  }
+
+  //////////////////////////////////////////
   /// Setup real-time socket event listeners
   void _setupSocketListeners() {
     try {
@@ -105,6 +306,7 @@ class DashboardController extends GetxController {
       if (!pendingBookings.any((b) => b.id == booking.id)) {
         pendingBookings.insert(0, booking);
         calculateSummary();
+        _recalculateDistances();
         _updateActiveBooking();
       }
     } catch (e) {
@@ -114,7 +316,9 @@ class DashboardController extends GetxController {
 
   /// Handle booking status change event
   void _handleBookingStatusChange(
-      Map<String, dynamic> bookingData, String expectedStatus) {
+    Map<String, dynamic> bookingData,
+    String expectedStatus,
+  ) {
     try {
       final raw = bookingData['booking'] ?? bookingData;
       final bookingId = raw['id'];
@@ -224,6 +428,7 @@ class DashboardController extends GetxController {
 
       calculateSummary();
       _updateActiveBooking();
+      _recalculateDistances();
     } finally {
       isLoading(false);
     }
@@ -305,8 +510,9 @@ class DashboardController extends GetxController {
 
   Future<void> loadEmployeeData() async {
     employeeName.value = await SharedPrefsHelper.getString("employeeName");
-    designation.value =
-        await SharedPrefsHelper.getString("employeeDesignation");
+    designation.value = await SharedPrefsHelper.getString(
+      "employeeDesignation",
+    );
   }
 
   // ---------------------------------------
@@ -322,6 +528,7 @@ class DashboardController extends GetxController {
         pendingBookings.assignAll(
           data.map((e) => BookingModel.fromJson(e)).toList(),
         );
+        _recalculateDistances();
       } else {
         print("fetchPendingBookings: unexpected data format: ${response.data}");
       }
@@ -344,9 +551,7 @@ class DashboardController extends GetxController {
       }
 
       final response = await repository.getApiAssignedBookings(
-        query: {
-          "employee_id": employeeId,
-        },
+        query: {"employee_id": employeeId},
       );
 
       final data = response.data?["bookings"] ?? [];
@@ -405,10 +610,7 @@ class DashboardController extends GetxController {
     try {
       final empId = await SharedPrefsHelper.getString("employeeId");
 
-      final body = {
-        "booking_id": booking.id,
-        "employee_id": empId,
-      };
+      final body = {"booking_id": booking.id, "employee_id": empId};
 
       await repository.postRejectBooking(body);
 
@@ -471,6 +673,7 @@ class DashboardController extends GetxController {
     return historyBookings.where((b) {
       return b.customerName.toLowerCase().contains(q) ||
           b.serviceName.toLowerCase().contains(q) ||
+          b.localizedServiceName.toLowerCase().contains(q) ||
           b.bookingCode.toLowerCase().contains(q);
     }).toList();
   }
@@ -583,6 +786,9 @@ class DashboardController extends GetxController {
       //populateTodaysTasks();
       calculateSummary();
       _updateActiveBooking();
+
+      // Refresh the technician position (own loading state, does not block).
+      loadTechnicianLocation();
     } finally {
       isLoading.value = false;
       isRefreshing.value = false;

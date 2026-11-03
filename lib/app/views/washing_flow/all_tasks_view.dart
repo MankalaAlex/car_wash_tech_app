@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_technician/app/controllers/washing_flow/all_tasks_controller.dart';
+import 'package:car_wash_technician/app/helpers/status_localization.dart';
 import 'package:car_wash_technician/app/routes/app_routes.dart';
 import 'package:car_wash_technician/app/theme/app_theme.dart';
 
@@ -32,12 +33,12 @@ class AllTasksView extends GetView<AllTasksController> {
 
               return _taskCard(
                 time: t["time"],
-                status: t["status"],
+                status: localizedBookingStatus(t["status"]?.toString()),
                 name: t["name"],
                 subtitle: t["subtitle"],
-                service: t["service"],
+                service: t["service"].toString().tr,
                 address: t["address"],
-                btnText: t["btn"],
+                btnText: t["btn"].toString().tr,
                 btnColor: Color(t["btn_color"]),
                 image: t["image"],
               );

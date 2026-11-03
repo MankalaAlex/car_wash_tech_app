@@ -23,11 +23,17 @@ import 'package:car_wash_technician/app/views/washing_flow/task_details_view.dar
 import '../bindings/auth/lang_selection_binding.dart';
 import '../bindings/auth/login_binding.dart';
 import '../bindings/auth/otp_binding.dart';
+import '../bindings/auth/forgot_password_binding.dart';
+import '../bindings/auth/forgot_password_otp_binding.dart';
+import '../bindings/auth/reset_password_binding.dart';
 import '../bindings/profile/lang_change_binding.dart';
 import '../bindings/splash_screen_bindings.dart';
 import '../views/auth/lang_selection_view.dart';
 import '../views/auth/login_page_view.dart';
 import '../views/auth/otp_screen_view.dart';
+import '../views/auth/forgot_password_view.dart';
+import '../views/auth/forgot_password_otp_view.dart';
+import '../views/auth/reset_password_view.dart';
 import '../views/profile/lang_change_view.dart';
 import '../views/splash_screen_view.dart';
 import 'app_routes.dart';
@@ -55,6 +61,24 @@ class AppPages {
       name: Routes.otpPage,
       page: () => const OtpScreenView(),
       binding: OtpBinding(),
+    ),
+
+    //forgot password
+
+    GetPage(
+      name: Routes.forgotPassword,
+      page: () => const ForgotPasswordView(),
+      binding: ForgotPasswordBinding(),
+    ),
+    GetPage(
+      name: Routes.forgotPasswordOtp,
+      page: () => const ForgotPasswordOtpView(),
+      binding: ForgotPasswordOtpBinding(),
+    ),
+    GetPage(
+      name: Routes.resetPassword,
+      page: () => const ResetPasswordView(),
+      binding: ResetPasswordBinding(),
     ),
 
     //dashboard

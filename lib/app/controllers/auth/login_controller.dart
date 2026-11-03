@@ -5,6 +5,7 @@ import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
 import 'package:car_wash_technician/app/helpers/secure_store.dart';
 import 'package:car_wash_technician/app/helpers/shared_preferences.dart';
 import 'package:car_wash_technician/app/repositories/auth/auth_repository.dart';
+import 'package:car_wash_technician/app/services/notification_service.dart';
 import '../../routes/app_routes.dart';
 
 class LoginController extends GetxController {
@@ -48,10 +49,7 @@ class LoginController extends GetxController {
 
         await SharedPrefsHelper.clearAll();
 
-        await SharedPrefsHelper.setString(
-          "employeeId",
-          employee["id"] ?? "",
-        );
+        await SharedPrefsHelper.setString("employeeId", employee["id"] ?? "");
 
         await SharedPrefsHelper.setString(
           "employeeName",
@@ -69,6 +67,14 @@ class LoginController extends GetxController {
           token,
         );
 
+        // Register this device for push notifications. Failures are caught
+        // inside the service so login can never fail because of FCM.
+        // `ensureStarted` also recreates the service when GetX dropped it on
+        // the previous logout, which otherwise left the account with no device
+        // token and therefore no notifications at all.
+        final notifications = await NotificationService.ensureStarted();
+        await notifications.registerTokenForCurrentEmployee();
+
         // Navigate to dashboard
         Get.offAllNamed(Routes.dashboard);
       }
@@ -80,10 +86,7 @@ class LoginController extends GetxController {
         final errorMessage = responseData["error"] ?? responseData["message"];
 
         if (errorCode == "ACCOUNT_DEACTIVATED") {
-          errorToast(
-            errorMessage ??
-                "Account has been deactivated. Please contact the administrator.",
-          );
+          errorToast(errorMessage ?? "account_deactivated_contact_admin".tr);
         } else {
           errorToast(errorMessage ?? "invalid_credentials".tr);
         }
@@ -92,7 +95,7 @@ class LoginController extends GetxController {
       }
     } catch (e) {
       debugPrint("LOGIN ERROR: $e");
-      errorToast("Login failed. Please try again.");
+      errorToast("login_failed_try_again".tr);
     } finally {
       // Stop loader after request and handling finish
       isLoading.value = false;

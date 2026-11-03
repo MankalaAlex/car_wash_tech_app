@@ -67,7 +67,7 @@ class PaymentScreenController extends GetxController {
         errorToast("failed_to_complete_wash".tr);
       }
     } catch (e) {
-      errorToast(e.toString());
+      errorToast("unexpected_error_occurred".tr);
     } finally {
       isLoading(false);
     }

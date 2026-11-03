@@ -40,10 +40,7 @@ class CarStatusView extends GetView<CarStatusController> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.bgBlackLight,
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: AppColors.bgBlackLight, width: 1.5),
                 ),
                 child: Row(
                   children: [
@@ -51,16 +48,22 @@ class CarStatusView extends GetView<CarStatusController> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text("service_package".tr,
-                              style: const TextStyle(
-                                  fontSize: 13, color: Colors.black54)),
+                          Text(
+                            "service_package".tr,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
+                          ),
                           const SizedBox(height: 5),
                           Text(
-                            controller.booking.serviceName.isNotEmpty
-                                ? controller.booking.serviceName
+                            controller.booking.localizedServiceName.isNotEmpty
+                                ? controller.booking.localizedServiceName
                                 : "premium_interior_exterior".tr,
                             style: const TextStyle(
-                                fontSize: 17, fontWeight: FontWeight.bold),
+                              fontSize: 17,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ],
                       ),
@@ -69,95 +72,118 @@ class CarStatusView extends GetView<CarStatusController> {
                 ),
               ),
               const SizedBox(height: 24),
-              Text(
-                "before_wash".tr,
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "before_wash".tr,
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Obx(
+                    () => Text(
+                      "${controller.beforePhotos.length}/"
+                      "${CarStatusController.maxImagesPerSection}",
+                      style: const TextStyle(
+                        color: Colors.black45,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Obx(
+                () => SizedBox(
+                  height: 160,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      // Images
+                      ...controller.beforePhotos.asMap().entries.map(
+                        (e) => _photoBox(
+                          e.value,
+                          () => controller.removeBefore(e.key),
+                        ),
+                      ),
+
+                      // Videos (BESIDE images)
+                      ...controller.beforeVideos.map(
+                        (file) => _videoBox(
+                          file,
+                          () => controller.beforeVideos.remove(file),
+                        ),
+                      ),
+
+                      // Add button (max 3 photos)
+                      if (controller.canAddBeforePhoto)
+                        _addPhotoBox(
+                          () => controller.showImageSourceSheet(isBefore: true),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                "capture_existing_damage_or_dirt_levels_before_starting".tr,
-                style: const TextStyle(color: Colors.black54),
-              ),
-              const SizedBox(height: 16),
-              Obx(() => SizedBox(
-                    height: 160,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        // Images
-                        ...controller.beforePhotos.asMap().entries.map(
-                              (e) => _photoBox(
-                                e.value,
-                                () => controller.removeBefore(e.key),
-                              ),
-                            ),
-
-                        // Videos (BESIDE images)
-                        ...controller.beforeVideos.map(
-                          (file) => _videoBox(
-                            file,
-                            () => controller.beforeVideos.remove(file),
-                          ),
-                        ),
-
-                        // Add button
-                        if (controller.beforePhotos.length +
-                                controller.beforeVideos.length <
-                            5)
-                          _addPhotoBox(() =>
-                              controller.showImageSourceSheet(isBefore: true)),
-                      ],
-                    ),
-                  )),
               const SizedBox(height: 30),
-              Text(
-                "after_wash".tr,
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "after_wash".tr,
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Obx(
+                    () => Text(
+                      "${controller.afterPhotos.length}/"
+                      "${CarStatusController.maxImagesPerSection}",
+                      style: const TextStyle(
+                        color: Colors.black45,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Obx(
+                () => SizedBox(
+                  height: 160,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      // Images
+                      ...controller.afterPhotos.asMap().entries.map(
+                        (e) => _photoBox(
+                          e.value,
+                          () => controller.removeAfter(e.key),
+                        ),
+                      ),
+
+                      // Videos
+                      ...controller.afterVideos.map(
+                        (file) => _videoBox(
+                          file,
+                          () => controller.afterVideos.remove(file),
+                        ),
+                      ),
+
+                      // Add button (max 3 photos)
+                      if (controller.canAddAfterPhoto)
+                        _addPhotoBox(
+                          () =>
+                              controller.showImageSourceSheet(isBefore: false),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                "show_completed_work_to_verify_quality".tr,
-                style: const TextStyle(color: Colors.black54),
-              ),
-              const SizedBox(height: 16),
-              Obx(() => SizedBox(
-                    height: 160,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        // Images
-                        ...controller.afterPhotos.asMap().entries.map(
-                              (e) => _photoBox(
-                                e.value,
-                                () => controller.removeAfter(e.key),
-                              ),
-                            ),
-
-                        // Videos
-                        ...controller.afterVideos.map(
-                          (file) => _videoBox(
-                            file,
-                            () => controller.afterVideos.remove(file),
-                          ),
-                        ),
-
-                        // Add button
-                        if (controller.afterPhotos.length +
-                                controller.afterVideos.length <
-                            5)
-                          _addPhotoBox(() =>
-                              controller.showImageSourceSheet(isBefore: false)),
-                      ],
-                    ),
-                  )),
               const SizedBox(height: 50),
             ],
           ),
@@ -169,15 +195,17 @@ class CarStatusView extends GetView<CarStatusController> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Obx(() {
-              final canContinue = controller.beforePhotos.isNotEmpty &&
+              final canContinue =
+                  controller.beforePhotos.isNotEmpty &&
                   controller.afterPhotos.isNotEmpty &&
                   !controller.isLoading.value;
 
               return SizedBox(
                 height: 55,
                 child: ElevatedButton(
-                  onPressed:
-                      canContinue ? () => controller.continueToPayment() : null,
+                  onPressed: canContinue
+                      ? () => controller.continueToPayment()
+                      : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.secondaryLight,
                     shape: RoundedRectangleBorder(
@@ -215,10 +243,7 @@ class CarStatusView extends GetView<CarStatusController> {
         height: 160,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          image: DecorationImage(
-            image: FileImage(file),
-            fit: BoxFit.cover,
-          ),
+          image: DecorationImage(image: FileImage(file), fit: BoxFit.cover),
         ),
         child: Align(
           alignment: Alignment.topRight,
@@ -239,7 +264,7 @@ class CarStatusView extends GetView<CarStatusController> {
     );
   }
 
-// VIDEO BOX (Preview)
+  // VIDEO BOX (Preview)
   Widget _videoBox(File file, VoidCallback onDelete) {
     return GestureDetector(
       onTap: () {
@@ -256,11 +281,7 @@ class CarStatusView extends GetView<CarStatusController> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            const Icon(
-              Icons.play_circle_fill,
-              size: 50,
-              color: Colors.black54,
-            ),
+            const Icon(Icons.play_circle_fill, size: 50, color: Colors.black54),
             Positioned(
               top: 6,
               right: 6,
@@ -290,10 +311,7 @@ class CarStatusView extends GetView<CarStatusController> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Colors.black26,
-            width: 1.5,
-          ),
+          border: Border.all(color: Colors.black26, width: 1.5),
         ),
         child: Center(
           child: Column(

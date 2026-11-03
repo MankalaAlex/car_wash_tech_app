@@ -39,8 +39,11 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
               _card(
                 child: Row(
                   children: [
-                    const Icon(Icons.person_outline,
-                        size: 30, color: Colors.black54),
+                    const Icon(
+                      Icons.person_outline,
+                      size: 30,
+                      color: Colors.black54,
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -62,7 +65,7 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                                   controller.booking.customerPhone
                                           .trim()
                                           .isEmpty
-                                      ? 'No phone number'
+                                      ? "no_phone_number".tr
                                       : controller.booking.customerPhone,
                                   style: const TextStyle(
                                     fontSize: 14,
@@ -77,19 +80,37 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                     ),
                     GestureDetector(
                       onTap: () async {
-                        final phone = controller.booking.customerPhone.trim();
+                        // Keep digits and a leading "+" only, e.g.
+                        // "+966 50 123 1234" → "+966501231234".
+                        final phone = controller.booking.customerPhone
+                            .replaceAll(RegExp(r'[^\d+]'), '')
+                            .trim();
 
                         if (phone.isEmpty) {
-                          errorToast('Customer phone number is not available.');
+                          errorToast("customer_phone_not_available".tr);
                           return;
                         }
 
-                        final uri = Uri(scheme: 'tel', path: phone);
+                        // ACTION_DIAL, not ACTION_CALL: no CALL_PHONE
+                        // permission needed, the number is pre-filled and the
+                        // technician presses the green button himself.
+                        final uri = Uri.parse('tel:$phone');
 
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri);
-                        } else {
-                          errorToast('This device cannot place a call.');
+                        try {
+                          // Do NOT gate this behind canLaunchUrl(): on
+                          // Android 11+ it returns false unless the dialer is
+                          // declared in <queries>, which caused
+                          // "This device cannot place a call."
+                          final launched = await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
+
+                          if (!launched) {
+                            errorToast("device_cannot_place_call".tr);
+                          }
+                        } catch (_) {
+                          errorToast("device_cannot_place_call".tr);
                         }
                       },
                       child: Container(
@@ -100,7 +121,7 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                         ),
                         child: const Icon(Icons.call, color: Colors.blue),
                       ),
-                    )
+                    ),
                   ],
                 ),
               ),
@@ -161,12 +182,12 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _Kv("service".tr, controller.booking.serviceName),
-                              const SizedBox(height: 6),
                               _Kv(
-                                "amount".tr,
-                                "₹${controller.booking.amount}",
+                                "service".tr,
+                                controller.booking.localizedServiceName,
                               ),
+                              const SizedBox(height: 6),
+                              _Kv("amount".tr, "₹${controller.booking.amount}"),
                             ],
                           ),
                         ),
@@ -239,7 +260,6 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
               //     ],
               //   ),
               // ),
-
               const SizedBox(height: 18),
 
               // ============================
@@ -249,9 +269,13 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("total_price".tr,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text(
+                      "total_price".tr,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     Text(
                       "₹${controller.booking.amount}",
                       style: const TextStyle(
@@ -259,7 +283,7 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                         color: Colors.blue,
                         fontWeight: FontWeight.bold,
                       ),
-                    )
+                    ),
                   ],
                 ),
               ),
@@ -313,11 +337,7 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.grey,
-            blurRadius: 10,
-            offset: Offset(0, 5),
-          ),
+          BoxShadow(color: Colors.grey, blurRadius: 10, offset: Offset(0, 5)),
         ],
       ),
       child: child,
@@ -349,10 +369,7 @@ class _Kv extends StatelessWidget {
           fit: FlexFit.loose, // FIX: instead of Expanded
           child: Text(
             v,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.black87,
-            ),
+            style: const TextStyle(fontSize: 16, color: Colors.black87),
           ),
         ),
       ],

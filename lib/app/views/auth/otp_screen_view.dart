@@ -62,7 +62,7 @@ class _OtpScreenViewState extends State<OtpScreenView> {
                             padding: EdgeInsets.symmetric(
                               horizontal: screenWidth * 0.10,
                             ),
-                            alignment: Alignment.centerLeft,
+                            alignment: AlignmentDirectional.centerStart,
                             child: Column(
                               children: [
                                 Row(
@@ -80,8 +80,8 @@ class _OtpScreenViewState extends State<OtpScreenView> {
                                       onPressed: () {
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
-                                          const SnackBar(
-                                            content: Text('OTP Resent'),
+                                          SnackBar(
+                                            content: Text("otp_resent".tr),
                                           ),
                                         );
                                       },
@@ -167,14 +167,15 @@ class _OtpScreenViewState extends State<OtpScreenView> {
                                       onPressed: () {
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
-                                          const SnackBar(
+                                          SnackBar(
                                             content: Text(
-                                                'Change mobile number tapped'),
+                                                "change_mobile_number_tapped"
+                                                    .tr),
                                           ),
                                         );
                                       },
                                       child: Text(
-                                        "Change Mobile Number",
+                                        "change_mobile_number".tr,
                                         style: TextStyle(
                                           color: customTheme.primaryColor,
                                           fontSize:
@@ -198,8 +199,8 @@ class _OtpScreenViewState extends State<OtpScreenView> {
                                             ScaffoldMessenger.of(context)
                                                 .showSnackBar(
                                               SnackBar(
-                                                content:
-                                                    Text('OTP Submitted: $otp'),
+                                                content: Text(
+                                                    "${'otp_submitted'.tr}: $otp"),
                                               ),
                                             );
                                             Get.toNamed(Routes.dashboard);

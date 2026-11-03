@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_technician/app/controllers/dashboard/dashboard_controller.dart';
+import 'package:car_wash_technician/app/helpers/booking_time.dart';
+import 'package:car_wash_technician/app/helpers/status_localization.dart';
 import 'package:car_wash_technician/app/models/bookings/history_model.dart';
 import 'package:car_wash_technician/app/routes/app_routes.dart';
 import 'package:car_wash_technician/app/theme/app_theme.dart';
@@ -52,7 +54,9 @@ class Page2View extends GetView<DashboardController> {
                       ),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 14),
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                   ),
                 ),
               ),
@@ -104,11 +108,7 @@ class Page2View extends GetView<DashboardController> {
         color: AppColors.bgLight,
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
-          BoxShadow(
-            color: Colors.grey,
-            blurRadius: 10,
-            offset: Offset(0, 5),
-          ),
+          BoxShadow(color: Colors.grey, blurRadius: 10, offset: Offset(0, 5)),
         ],
       ),
       child: Column(
@@ -119,12 +119,7 @@ class Page2View extends GetView<DashboardController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                booking.scheduledAt != null
-                    ? booking.scheduledAt!
-                        .toLocal()
-                        .toString()
-                        .substring(11, 16)
-                    : "--",
+                BookingTime.time(booking.scheduledAt),
                 style: const TextStyle(
                   color: AppColors.successLight,
                   fontSize: 14,
@@ -154,11 +149,8 @@ class Page2View extends GetView<DashboardController> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      booking.serviceName,
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
-                      ),
+                      booking.localizedServiceName,
+                      style: const TextStyle(color: Colors.grey, fontSize: 14),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -182,7 +174,7 @@ class Page2View extends GetView<DashboardController> {
                   height: 70,
                   fit: BoxFit.cover,
                 ),
-              )
+              ),
             ],
           ),
 
@@ -196,10 +188,7 @@ class Page2View extends GetView<DashboardController> {
               Expanded(
                 child: Text(
                   booking.vehicle,
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 14,
-                  ),
+                  style: const TextStyle(color: Colors.black, fontSize: 14),
                 ),
               ),
             ],
@@ -217,7 +206,7 @@ class Page2View extends GetView<DashboardController> {
             ),
             child: Center(
               child: Text(
-                booking.status,
+                localizedBookingStatus(booking.status),
                 style: TextStyle(
                   color: statusColor,
                   fontWeight: FontWeight.bold,
@@ -232,10 +221,7 @@ class Page2View extends GetView<DashboardController> {
             width: double.infinity,
             child: OutlinedButton(
               onPressed: () {
-                Get.toNamed(
-                  Routes.serviceHistory,
-                  arguments: booking,
-                );
+                Get.toNamed(Routes.serviceHistory, arguments: booking);
               },
               style: OutlinedButton.styleFrom(
                 shape: RoundedRectangleBorder(

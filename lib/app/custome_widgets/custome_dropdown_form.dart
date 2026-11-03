@@ -60,7 +60,7 @@ class CustomeDropdownForm extends StatelessWidget {
     // Add default empty item if items list is empty
     final List<Map<String, dynamic>> finalItems = items.isEmpty
         ? [
-            {"": "Select"},
+            {"": "select".tr},
           ]
         : List<Map<String, dynamic>>.from(items);
 
@@ -145,7 +145,7 @@ class CustomeDropdownForm extends StatelessWidget {
                 // String key = item.keys.first;
                 String value = item.values.first;
                 return Container(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   // padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
                     value,

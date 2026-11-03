@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get_utils/src/extensions/internacionalization.dart';
 
 import '../theme/app_theme.dart';
 import 'custome_star_lable.dart';
@@ -19,7 +20,7 @@ class CustomDropdown extends StatelessWidget {
     required this.items,
     this.selectedKey = "",
     required this.onChanged,
-    this.hintText = "Select options",
+    this.hintText = "",
     this.errorText,
     this.validator,
     this.isRequired = false,
@@ -57,7 +58,7 @@ class CustomDropdown extends StatelessWidget {
     // Add default empty item if items list is empty
     final List<Map<String, dynamic>> finalItems = items.isEmpty
         ? [
-            {"": "Select"},
+            {"": "select".tr},
           ]
         : List<Map<String, dynamic>>.from(items);
 
@@ -91,7 +92,7 @@ class CustomDropdown extends StatelessWidget {
                   // hint: Align(alignment: Alignment.centerLeft, child: Text(hintText)),
                   padding: const EdgeInsets.only(left: 10),
                   hint: Text(
-                    hintText,
+                    hintText.isEmpty ? "select_options".tr : hintText,
                     style: TextStyle(fontSize: textTheme.bodySmall?.fontSize),
                   ),
                   iconEnabledColor: customTheme.textDefault,
@@ -125,11 +126,13 @@ class CustomDropdown extends StatelessWidget {
                       borderRadius: const BorderRadius.all(Radius.circular(25)),
                     ),
                     errorBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: customTheme.errorColor, width: 1),
+                      borderSide:
+                          BorderSide(color: customTheme.errorColor, width: 1),
                       borderRadius: const BorderRadius.all(Radius.circular(25)),
                     ),
                     focusedErrorBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: customTheme.errorColor, width: 1),
+                      borderSide:
+                          BorderSide(color: customTheme.errorColor, width: 1),
                       borderRadius: const BorderRadius.all(Radius.circular(25)),
                     ),
                   ),
@@ -139,7 +142,7 @@ class CustomDropdown extends StatelessWidget {
                       // String key = item.keys.first;
                       String value = item.values.first;
                       return Container(
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         // padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
                           value,

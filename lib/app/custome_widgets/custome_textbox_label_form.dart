@@ -90,7 +90,7 @@ class CustomeTextBoxLabelForm extends StatelessWidget {
           //         // LengthLimitingTextInputFormatter(10),
           //       ]
           //     : null,
-          textAlign: textAlign ?? TextAlign.left,
+          textAlign: textAlign ?? TextAlign.start,
           validator: enabled ? validator : null,
           controller: controller,
           readOnly: realOnly,
@@ -116,8 +116,11 @@ class CustomeTextBoxLabelForm extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: textTheme.bodySmall,
-            contentPadding: contentPadding ?? const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-            fillColor: enabled ? Colors.transparent : const Color.fromARGB(255, 244, 249, 253),
+            contentPadding: contentPadding ??
+                const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            fillColor: enabled
+                ? Colors.transparent
+                : const Color.fromARGB(255, 244, 249, 253),
             filled: true,
             disabledBorder: OutlineInputBorder(
               borderSide: BorderSide(

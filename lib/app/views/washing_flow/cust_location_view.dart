@@ -16,7 +16,6 @@ class CustLocationView extends GetView<CustLocationController> {
   Widget build(BuildContext context) {
     return PopScope(
       //canPop: false, // 🚫 Completely disable back navigation
-
       child: SafeArea(
         bottom: true,
         child: Scaffold(
@@ -69,9 +68,9 @@ class CustLocationView extends GetView<CustLocationController> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              "SERVICE",
-                              style: TextStyle(
+                            Text(
+                              "service".tr.toUpperCase(),
+                              style: const TextStyle(
                                 color: Colors.grey,
                                 fontSize: 13,
                                 letterSpacing: 1,
@@ -96,7 +95,7 @@ class CustLocationView extends GetView<CustLocationController> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    controller.booking.serviceName,
+                                    controller.booking.localizedServiceName,
                                     style: const TextStyle(
                                       color: AppColors.textDefaultLight,
                                       fontSize: 22,
@@ -118,10 +117,10 @@ class CustLocationView extends GetView<CustLocationController> {
                           color: AppColors.primaryLight,
                           borderRadius: BorderRadius.circular(30),
                         ),
-                        child: const Text(
-                          "In Transit",
+                        child: Text(
+                          "in_transit".tr,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: AppColors.secondaryLight,
                             fontWeight: FontWeight.w600,
                           ),
@@ -167,7 +166,7 @@ class CustLocationView extends GetView<CustLocationController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Destination Address",
+                              "destination_address".tr,
                               style: TextStyle(
                                 color: Colors.grey.shade600,
                                 fontSize: 14,
@@ -177,7 +176,7 @@ class CustLocationView extends GetView<CustLocationController> {
                             Text(
                               controller.booking.formattedAddress ??
                                   controller.booking.address ??
-                                  "No Address",
+                                  "no_address".tr,
                               style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
@@ -210,7 +209,7 @@ class CustLocationView extends GetView<CustLocationController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "House No",
+                              "house_no".tr,
                               style: TextStyle(
                                 color: Colors.grey.shade600,
                                 fontSize: 13,
@@ -247,7 +246,7 @@ class CustLocationView extends GetView<CustLocationController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Landmark",
+                              "landmark".tr,
                               style: TextStyle(
                                 color: Colors.grey.shade600,
                                 fontSize: 13,
@@ -515,8 +514,9 @@ class CustLocationView extends GetView<CustLocationController> {
                       onSubmit: () async {
                         await controller.markArrived();
 
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(successToast("arrived_confirmed".tr));
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(successToast("arrived_confirmed".tr));
 
                         await Future.delayed(const Duration(seconds: 1));
 

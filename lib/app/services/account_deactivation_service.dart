@@ -25,8 +25,7 @@ class AccountDeactivationService {
     if (_shown) return;
     _shown = true;
 
-    final displayMessage =
-        message ?? "Your account has been deactivated by the admin.";
+    final displayMessage = message ?? "account_deactivated_message".tr;
 
     debugPrint(
         '[DEACT] showDeactivatedDialog called; message: $displayMessage');
@@ -37,7 +36,7 @@ class AccountDeactivationService {
         WillPopScope(
           onWillPop: () async => false,
           child: AlertDialog(
-            title: const Text('Account Deactivated'),
+            title: Text("account_deactivated_title".tr),
             content: Text(displayMessage),
             actions: [
               SizedBox(
@@ -73,9 +72,9 @@ class AccountDeactivationService {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'OK',
-                    style: TextStyle(
+                  child: Text(
+                    "ok".tr,
+                    style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,

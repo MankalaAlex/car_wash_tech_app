@@ -86,7 +86,7 @@ class CustLocationController extends GetxController {
 
   Future<void> openGoogleMapsNavigation() async {
     if (booking.latitude == null || booking.longitude == null) {
-      errorToast("Customer location not available.");
+      errorToast("customer_location_not_available".tr);
       return;
     }
 
@@ -97,13 +97,19 @@ class CustLocationController extends GetxController {
       "https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving",
     );
 
-    if (await canLaunchUrl(googleMapsUrl)) {
-      await launchUrl(
+    try {
+      // Not gated by canLaunchUrl(): on Android 11+ it can return false for
+      // installed apps (package visibility), see the <queries> in the manifest.
+      final launched = await launchUrl(
         googleMapsUrl,
         mode: LaunchMode.externalApplication,
       );
-    } else {
-      errorToast("Unable to open Google Maps.");
+
+      if (!launched) {
+        errorToast("unable_to_open_maps".tr);
+      }
+    } catch (_) {
+      errorToast("unable_to_open_maps".tr);
     }
   }
 
@@ -158,12 +164,12 @@ class CustLocationController extends GetxController {
       final data = response.data["data"];
 
       distanceText.value =
-          "${(data["distanceMeters"] / 1000).toStringAsFixed(1)} km";
+          "${(data["distanceMeters"] / 1000).toStringAsFixed(1)} ${'unit_km'.tr}";
 
       final seconds =
           int.parse(data["duration"].toString().replaceAll("s", ""));
 
-      durationText.value = "${(seconds / 60).round()} mins";
+      durationText.value = "${(seconds / 60).round()} ${'unit_min'.tr}";
 
       _drawPolyline(data["coordinates"]);
 

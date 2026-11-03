@@ -38,7 +38,7 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
                         color: Colors.blue.shade200.withValues(alpha: 0.3),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
-                      )
+                      ),
                     ],
                   ),
                   child: const Icon(
@@ -117,7 +117,7 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
 
                       _summaryRow(
                         icon: Icons.local_car_wash_rounded,
-                        title: controller.booking.serviceName,
+                        title: controller.booking.localizedServiceName,
                         subtitle: "service".tr,
                       ),
 
@@ -213,7 +213,6 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
                       //     ],
                       //   ),
                       // ),
-
                       const SizedBox(height: 25),
 
                       // --------------------------------
@@ -305,13 +304,10 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
             ),
             Text(
               subtitle,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Colors.black45,
-              ),
+              style: const TextStyle(fontSize: 13, color: Colors.black45),
             ),
           ],
-        )
+        ),
       ],
     );
   }

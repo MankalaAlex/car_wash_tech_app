@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
+import 'package:car_wash_technician/app/helpers/inspection_media_store.dart';
 import 'package:car_wash_technician/app/helpers/shared_preferences.dart';
 import 'package:car_wash_technician/app/models/technician_model/booking_model.dart';
 import 'package:car_wash_technician/app/repositories/bookings/bookings_repository.dart';
@@ -17,6 +18,12 @@ class CarStatusController extends GetxController {
   final BookingsRepository bookingsRepo = BookingsRepository();
   final BookingImageRepository imageRepo = BookingImageRepository();
 
+  /// Maximum number of photos allowed per section (before / after).
+  static const int maxImagesPerSection = 3;
+
+  static const String _typeBefore = 'BEFORE';
+  static const String _typeAfter = 'AFTER';
+
   late BookingModel booking;
 
   final beforePhotos = <File>[].obs;
@@ -25,11 +32,53 @@ class CarStatusController extends GetxController {
   final afterVideos = <File>[].obs;
 
   final isLoading = false.obs;
+  final isRestoring = false.obs;
+
+  bool get canAddBeforePhoto => beforePhotos.length < maxImagesPerSection;
+  bool get canAddAfterPhoto => afterPhotos.length < maxImagesPerSection;
 
   @override
   void onInit() {
     booking = Get.arguments as BookingModel;
     super.onInit();
+    _restoreSavedPhotos();
+  }
+
+  // ================= DRAFT PERSISTENCE =================
+
+  /// Reloads photos that were picked in a previous app session.
+  Future<void> _restoreSavedPhotos() async {
+    isRestoring(true);
+    try {
+      final savedBefore = await InspectionMediaStore.load(
+        bookingId: booking.id,
+        type: _typeBefore,
+      );
+      final savedAfter = await InspectionMediaStore.load(
+        bookingId: booking.id,
+        type: _typeAfter,
+      );
+
+      if (savedBefore.isNotEmpty) {
+        beforePhotos.assignAll(savedBefore.take(maxImagesPerSection));
+      }
+      if (savedAfter.isNotEmpty) {
+        afterPhotos.assignAll(savedAfter.take(maxImagesPerSection));
+      }
+    } catch (_) {
+      // Never block the screen if restoring fails.
+    } finally {
+      isRestoring(false);
+    }
+  }
+
+  Future<void> _persistPhotos({required bool isBefore}) async {
+    final files = isBefore ? beforePhotos : afterPhotos;
+    await InspectionMediaStore.savePaths(
+      bookingId: booking.id,
+      type: isBefore ? _typeBefore : _typeAfter,
+      paths: files.map((f) => f.path).toList(),
+    );
   }
 
 // ================= IMAGE PICK =================
@@ -38,6 +87,13 @@ class CarStatusController extends GetxController {
     required ImageSource source,
     required bool isBefore,
   }) async {
+    final photos = isBefore ? beforePhotos : afterPhotos;
+
+    if (photos.length >= maxImagesPerSection) {
+      errorToast("maximum_3_photos_allowed".tr);
+      return;
+    }
+
     final XFile? image = await picker.pickImage(
       source: source,
       imageQuality: 80,
@@ -45,12 +101,28 @@ class CarStatusController extends GetxController {
 
     if (image == null) return;
 
-    final file = File(image.path);
+    try {
+      // Copy into permanent app storage so the photo survives an app restart
+      // (picker files live in a cache folder the OS may clear).
+      final stored = await InspectionMediaStore.persist(
+        File(image.path),
+        bookingId: booking.id,
+        type: isBefore ? _typeBefore : _typeAfter,
+      );
 
-    if (isBefore) {
-      beforePhotos.add(file);
-    } else {
-      afterPhotos.add(file);
+      // Re-check after the async gap (double tap / fast picks).
+      if (photos.length >= maxImagesPerSection) {
+        await InspectionMediaStore.removeFile(stored);
+        errorToast("maximum_3_photos_allowed".tr);
+        return;
+      }
+
+      photos.add(stored);
+
+      // Auto-save: no "Save" button needed, the draft is written immediately.
+      await _persistPhotos(isBefore: isBefore);
+    } catch (e) {
+      errorToast("something_went_wrong".tr);
     }
   }
 
@@ -96,8 +168,17 @@ class CarStatusController extends GetxController {
     );
   }
 
-  void removeBefore(int index) => beforePhotos.removeAt(index);
-  void removeAfter(int index) => afterPhotos.removeAt(index);
+  void removeBefore(int index) {
+    final file = beforePhotos.removeAt(index);
+    InspectionMediaStore.removeFile(file);
+    _persistPhotos(isBefore: true);
+  }
+
+  void removeAfter(int index) {
+    final file = afterPhotos.removeAt(index);
+    InspectionMediaStore.removeFile(file);
+    _persistPhotos(isBefore: false);
+  }
 
   // ================= UPLOAD HELPERS =================
 
@@ -118,8 +199,8 @@ class CarStatusController extends GetxController {
 
       return true;
     } catch (e) {
-      final errorMsg = '${"before_images_error".tr} ${e.toString()}';
-      errorToast(errorMsg);
+      debugPrint("uploadBeforeImages failed: $e");
+      errorToast("failed_to_upload_before_images".tr);
       return false;
     }
   }
@@ -141,8 +222,8 @@ class CarStatusController extends GetxController {
 
       return true;
     } catch (e) {
-      final errorMsg = '${"after_images_error".tr} ${e.toString()}';
-      errorToast(errorMsg);
+      debugPrint("uploadAfterImages failed: $e");
+      errorToast("failed_to_upload_after_images".tr);
       return false;
     }
   }
@@ -175,6 +256,17 @@ class CarStatusController extends GetxController {
       }
 
       successToast("images_uploaded_successfully".tr);
+
+      // Draft was uploaded – remove the local copies so they don't pile up.
+      await InspectionMediaStore.clear(
+        bookingId: booking.id,
+        type: _typeBefore,
+      );
+      await InspectionMediaStore.clear(
+        bookingId: booking.id,
+        type: _typeAfter,
+      );
+
       Get.toNamed(Routes.paymentScreen, arguments: booking);
     } catch (e) {
       errorToast("something_went_wrong".tr);

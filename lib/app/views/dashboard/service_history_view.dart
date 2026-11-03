@@ -1,4 +1,5 @@
 import 'package:car_wash_technician/app/helpers/fullscreen_video_history.dart';
+import 'package:car_wash_technician/app/helpers/status_localization.dart';
 import 'package:car_wash_technician/app/helpers/video_thumbnail.dart';
 import 'package:car_wash_technician/app/models/bookings/history_model.dart';
 import 'package:flutter/material.dart';
@@ -115,7 +116,7 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
               ),
               const SizedBox(width: 6),
               Text(
-                status,
+                localizedBookingStatus(status),
                 style: TextStyle(
                   color: isCompleted ? Colors.green : Colors.orange,
                   fontWeight: FontWeight.w600,
@@ -169,22 +170,16 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
         children: [
           Text(
             "vehicle_detail".tr,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 10),
           Text(
             booking.vehicle,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Text(
-            booking.serviceName,
+            booking.localizedServiceName,
             style: const TextStyle(color: Colors.black54),
           ),
         ],
@@ -199,10 +194,7 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -218,7 +210,7 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
                     // Clean the path - remove backslashes and ensure it starts with /
                     String cleanPath = imagePath.replaceAll("\\", "/");
 
-// Ensure leading slash
+                    // Ensure leading slash
                     if (!cleanPath.startsWith("/")) {
                       cleanPath = "/$cleanPath";
                     }
@@ -230,10 +222,12 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
 
                     return GestureDetector(
                       onTap: () {
-                        Get.to(() => FullscreenMediaViewer(
-                              url: fullUrl,
-                              isVideo: false,
-                            ));
+                        Get.to(
+                          () => FullscreenMediaViewer(
+                            url: fullUrl,
+                            isVideo: false,
+                          ),
+                        );
                       },
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(16),
@@ -268,7 +262,7 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
                                     Padding(
                                       padding: const EdgeInsets.all(8.0),
                                       child: Text(
-                                        "Failed to load\n$cleanPath",
+                                        "${'failed_to_load'.tr}\n$cleanPath",
                                         textAlign: TextAlign.center,
                                         style: const TextStyle(
                                           fontSize: 10,
@@ -291,17 +285,14 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
     );
   }
 
-// ================= VIDEOS =================
+  // ================= VIDEOS =================
   Widget _videoSection(String title, List<String> videos) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -331,10 +322,12 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
                     return VideoThumbnail(
                       videoUrl: fullUrl,
                       onTap: () {
-                        Get.to(() => FullscreenMediaViewer(
-                              url: fullUrl,
-                              isVideo: true,
-                            ));
+                        Get.to(
+                          () => FullscreenMediaViewer(
+                            url: fullUrl,
+                            isVideo: true,
+                          ),
+                        );
                       },
                     );
                   },
@@ -352,15 +345,12 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
         children: [
           Text(
             "service_summary".tr,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 12),
-          _row("service".tr, booking.serviceName),
+          _row("service".tr, booking.localizedServiceName),
           _row("amount".tr, "₹ ${booking.amount}"),
-          _row("status".tr, booking.status),
+          _row("status".tr, localizedBookingStatus(booking.status)),
         ],
       ),
     );
@@ -372,15 +362,9 @@ class ServiceHistoryView extends GetView<ServiceHistoryController> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          Text(
-            "$title:",
-            style: const TextStyle(color: Colors.black54),
-          ),
+          Text("$title:", style: const TextStyle(color: Colors.black54)),
           const Spacer(),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );

@@ -70,7 +70,7 @@ class LangChangeView extends GetView<LangChangeController> {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    "Save",
+                    "save".tr,
                     style: TextStyle(
                       color: enabled ? Colors.white : Colors.black45,
                       fontSize: 18,
