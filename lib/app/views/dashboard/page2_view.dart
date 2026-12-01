@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_technician/app/controllers/dashboard/dashboard_controller.dart';
+import 'package:car_wash_technician/app/custome_widgets/saudi_riyal_price.dart';
 import 'package:car_wash_technician/app/helpers/booking_time.dart';
 import 'package:car_wash_technician/app/helpers/status_localization.dart';
 import 'package:car_wash_technician/app/models/bookings/history_model.dart';
@@ -63,6 +64,11 @@ class Page2View extends GetView<DashboardController> {
 
               const SizedBox(height: 16),
 
+              // ---------------- FILTERS ----------------
+              _historyFilters(),
+
+              const SizedBox(height: 16),
+
               // ---------------- LIST ----------------
               Obx(() {
                 if (controller.filteredHistory.isEmpty) {
@@ -88,6 +94,141 @@ class Page2View extends GetView<DashboardController> {
                 );
               }),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------
+  // FILTER CHIPS (All / Today / Previous) + CALENDAR DATE
+  // ------------------------------------------------------------
+  Widget _historyFilters() {
+    return Obx(() {
+      final selectedDate = controller.historyDate.value;
+
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        child: Row(
+          children: [
+            _filterChip(
+              label: "all_tasks".tr,
+              selected: selectedDate == null &&
+                  controller.historyFilter.value == HistoryFilter.all,
+              onTap: () => controller.setHistoryFilter(HistoryFilter.all),
+            ),
+            const SizedBox(width: 8),
+            _filterChip(
+              label: "todays_tasks".tr,
+              selected: selectedDate == null &&
+                  controller.historyFilter.value == HistoryFilter.today,
+              onTap: () => controller.setHistoryFilter(HistoryFilter.today),
+            ),
+            const SizedBox(width: 8),
+            _filterChip(
+              label: "previous_tasks".tr,
+              selected: selectedDate == null &&
+                  controller.historyFilter.value == HistoryFilter.previous,
+              onTap: () => controller.setHistoryFilter(HistoryFilter.previous),
+            ),
+            const SizedBox(width: 8),
+
+            // CALENDAR
+            Container(
+              decoration: BoxDecoration(
+                color: selectedDate == null
+                    ? Colors.white
+                    : AppColors.bgLightBlueLight,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: selectedDate == null
+                      ? AppColors.borderGray
+                      : AppColors.blue,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: controller.pickHistoryDate,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.calendar_month_outlined,
+                            size: 18,
+                            color: selectedDate == null
+                                ? AppColors.textLightGrayLight
+                                : AppColors.blue,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            selectedDate == null
+                                ? "select_date".tr
+                                : BookingTime.date(selectedDate),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: selectedDate == null
+                                  ? AppColors.textLightGrayLight
+                                  : AppColors.blue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (selectedDate != null)
+                    InkWell(
+                      onTap: controller.clearHistoryDate,
+                      borderRadius: BorderRadius.circular(24),
+                      child: const Padding(
+                        padding: EdgeInsets.only(right: 12, left: 2),
+                        child: Icon(
+                          Icons.close,
+                          size: 16,
+                          color: AppColors.blue,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _filterChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.secondaryLight : Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: selected ? AppColors.secondaryLight : AppColors.borderGray,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : AppColors.textLightGrayLight,
           ),
         ),
       ),
@@ -153,13 +294,26 @@ class Page2View extends GetView<DashboardController> {
                       style: const TextStyle(color: Colors.grey, fontSize: 14),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      "${"amount".tr}: ₹${booking.amount}",
-                      style: const TextStyle(
-                        color: AppColors.errorLight,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "${"amount".tr}: ",
+                          style: const TextStyle(
+                            color: AppColors.errorLight,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SaudiRiyalPrice(
+                          booking.amount,
+                          style: const TextStyle(
+                            color: AppColors.errorLight,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

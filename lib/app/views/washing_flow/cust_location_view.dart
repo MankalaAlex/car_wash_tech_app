@@ -1,4 +1,5 @@
 import 'package:car_wash_technician/app/custome_widgets/skeleton_box.dart';
+import 'package:car_wash_technician/app/helpers/booking_time.dart';
 import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -37,6 +38,28 @@ class CustLocationView extends GetView<CustLocationController> {
               ),
             ),
             centerTitle: true,
+            actions: const [
+              // ARRIVED but the wash cannot be done (customer refused, vehicle
+              // condition, equipment, safety…): ask the office to cancel it.
+              // Only they decide about the customer's refund.
+              // IconButton(
+              //   tooltip: "cancel_wash_help".tr,
+              //   icon: const Icon(
+              //     Icons.help_outline_rounded,
+              //     color: AppColors.secondaryLight,
+              //   ),
+              //   onPressed: () => showCancelWashRequestDialog(
+              //     onSubmit: (reasonCode, notes) async {
+              //       final sent = await controller.requestCancellation(
+              //         reasonCode: reasonCode,
+              //         notes: notes,
+              //       );
+              //       // The booking is not his any more: back to the dashboard.
+              //       if (sent) Get.offAllNamed(Routes.dashboard);
+              //     },
+              //   ),
+              // ),
+            ],
           ),
 
           // -----------------------------
@@ -101,6 +124,45 @@ class CustLocationView extends GetView<CustLocationController> {
                                       fontSize: 22,
                                       fontWeight: FontWeight.w600,
                                     ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            // WHEN the service is booked (date + slot time)
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.calendar_today_outlined,
+                                  color: AppColors.textLightGrayLight,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  BookingTime.date(
+                                    controller.booking.scheduledAt,
+                                  ),
+                                  style: const TextStyle(
+                                    color: AppColors.textLightGrayLight,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                const Icon(
+                                  Icons.access_time,
+                                  color: AppColors.textLightGrayLight,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  BookingTime.time(
+                                    controller.booking.scheduledAt,
+                                  ),
+                                  style: const TextStyle(
+                                    color: AppColors.textLightGrayLight,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               ],

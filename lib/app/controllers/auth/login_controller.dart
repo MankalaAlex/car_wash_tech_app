@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
@@ -47,6 +49,16 @@ class LoginController extends GetxController {
         final employee = response.data["employee"];
         final token = response.data["token"];
 
+        final serviceAreas = (employee["service_areas"] as List? ?? [])
+            .map((area) => area["area_name"] ?? area["name"] ?? "")
+            .where((value) => value.toString().trim().isNotEmpty)
+            .toList();
+
+        final serviceZones = (employee["service_zones"] as List? ?? [])
+            .map((zone) => zone["name"] ?? "")
+            .where((value) => value.toString().trim().isNotEmpty)
+            .toList();
+
         await SharedPrefsHelper.clearAll();
 
         await SharedPrefsHelper.setString("employeeId", employee["id"] ?? "");
@@ -60,6 +72,16 @@ class LoginController extends GetxController {
         await SharedPrefsHelper.setString(
           "employeeDesignation",
           employee["designation"] ?? "",
+        );
+
+        await SharedPrefsHelper.setString(
+          "employeeServiceAreas",
+          jsonEncode(serviceAreas),
+        );
+
+        await SharedPrefsHelper.setString(
+          "employeeServiceZones",
+          jsonEncode(serviceZones),
         );
 
         await FlutterSecureStore().storeSingleValue(
@@ -87,6 +109,11 @@ class LoginController extends GetxController {
 
         if (errorCode == "ACCOUNT_DEACTIVATED") {
           errorToast(errorMessage ?? "account_deactivated_contact_admin".tr);
+        } else if (errorCode == "APPROVAL_PENDING") {
+          // Technician added by a partner: the admin has not approved him yet.
+          errorToast(errorMessage ?? "approval_pending_contact_partner".tr);
+        } else if (errorCode == "APPROVAL_REJECTED") {
+          errorToast(errorMessage ?? "approval_rejected_contact_partner".tr);
         } else {
           errorToast(errorMessage ?? "invalid_credentials".tr);
         }

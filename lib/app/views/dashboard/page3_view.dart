@@ -30,164 +30,199 @@ class Page3View extends GetView<DashboardController> {
         // ),
       ),
       body: RefreshIndicator(
-          onRefresh: controller.refreshAll,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                children: [
-                  Column(
-                    children: [
-                      Stack(
-                        children: [
-                          Container(
-                            width: 110,
-                            height: 110,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.orange,
-                                width: 4,
-                              ),
+        onRefresh: controller.refreshAll,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              children: [
+                Column(
+                  children: [
+                    Stack(
+                      children: [
+                        Container(
+                          width: 110,
+                          height: 110,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.orange, width: 4),
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              "assets/car_tech/profile_avatar.png",
+                              fit: BoxFit.cover,
                             ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                "assets/car_tech/profile_avatar.png",
-                                fit: BoxFit.cover,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Obx(
+                      () => Text(
+                        controller.employeeName.value.isEmpty
+                            ? "technician".tr
+                            : controller.employeeName.value,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xffffe7c3),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.workspace_premium,
+                            color: Colors.orange,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 5),
+                          Obx(
+                            () => Text(
+                              controller.designation.value.isEmpty
+                                  ? "technician".tr
+                                  : controller
+                                      .designation.value.capitalizeFirst!,
+                              style: const TextStyle(
+                                color: Colors.orange,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Obx(() => Text(
-                            controller.employeeName.value.isEmpty
-                                ? "technician".tr
-                                : controller.employeeName.value,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black,
-                            ),
-                          )),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xffffe7c3),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.workspace_premium,
-                                color: Colors.orange, size: 18),
-                            const SizedBox(width: 5),
-                            Obx(() => Text(
-                                  controller.designation.value.isEmpty
-                                      ? "technician".tr
-                                      : controller
-                                          .designation.value.capitalizeFirst!,
-                                  style: const TextStyle(
+                    ),
+                    const SizedBox(height: 12),
+                    Obx(
+                      () => controller.serviceAreas.value.isEmpty
+                          ? const SizedBox.shrink()
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xffffe7c3),
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.location_on,
                                     color: Colors.orange,
-                                    fontWeight: FontWeight.w600,
+                                    size: 18,
                                   ),
-                                )),
-                          ],
-                        ),
-                      ),
-                      // const SizedBox(
-                      //   height: 20,
-                      // ),
-                      //_statsRow(controller),
-                      // const SizedBox(
-                      //   height: 20,
-                      // ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  // -----------------------------
-                  // STATS (Rating / Jobs / On-Time)
-                  // -----------------------------
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      'Area: ${controller.serviceAreas.value}',
+                                      style: const TextStyle(
+                                        color: Colors.orange,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                    // const SizedBox(
+                    //   height: 20,
+                    // ),
+                    //_statsRow(controller),
+                    // const SizedBox(
+                    //   height: 20,
+                    // ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                // -----------------------------
+                // STATS (Rating / Jobs / On-Time)
+                // -----------------------------
 
-                  // -----------------------------
-                  // SETTINGS OPTIONS
-                  // -----------------------------
-                  _settingsTile(
-                    "change_language".tr,
-                    onTap: () {
-                      Get.toNamed(Routes.langChange);
-                    },
-                  ),
-                  const Divider(),
-                  _settingsTile(
-                    "change_password".tr,
-                    onTap: () {
-                      Get.toNamed(Routes.changepassword);
-                    },
-                  ),
-                  const SizedBox(
-                    height: 20,
-                  ),
-                  // Padding(
-                  //   padding: const EdgeInsets.symmetric(vertical: 8),
-                  //   child: ElevatedButton(
-                  //     style: ElevatedButton.styleFrom(
-                  //       backgroundColor: Colors.red,
-                  //       foregroundColor: Colors.white,
-                  //       elevation: 0,
-                  //       padding: const EdgeInsets.symmetric(vertical: 14),
-                  //       shape: RoundedRectangleBorder(
-                  //         borderRadius: BorderRadius.circular(12),
-                  //       ),
-                  //     ),
-                  //     onPressed: () {
-                  //       Get.dialog(
-                  //         CustomConfirmationDialog(
-                  //           header: "logout".tr,
-                  //           body: "are_you_sure_you_want_to_logout".tr,
-                  //           yesText: "logout".tr,
-                  //           onYes: () {
-                  //             Get.back();
-                  //             controller.logout();
-                  //           },
-                  //         ),
-                  //         barrierDismissible: false,
-                  //       );
-                  //     },
-                  //     child: Row(
-                  //       mainAxisAlignment: MainAxisAlignment.center,
-                  //       children: [
-                  //         const Icon(Icons.logout),
-                  //         const SizedBox(width: 8),
-                  //         Text(
-                  //           "logout".tr,
-                  //           style: const TextStyle(
-                  //             fontSize: 16,
-                  //             fontWeight: FontWeight.bold,
-                  //           ),
-                  //         ),
-                  //       ],
-                  //     ),
-                  //   ),
-                  // ),
+                // -----------------------------
+                // SETTINGS OPTIONS
+                // -----------------------------
+                _settingsTile(
+                  "change_language".tr,
+                  onTap: () {
+                    Get.toNamed(Routes.langChange);
+                  },
+                ),
+                const Divider(),
+                _settingsTile(
+                  "change_password".tr,
+                  onTap: () {
+                    Get.toNamed(Routes.changepassword);
+                  },
+                ),
+                const SizedBox(height: 20),
+                // Padding(
+                //   padding: const EdgeInsets.symmetric(vertical: 8),
+                //   child: ElevatedButton(
+                //     style: ElevatedButton.styleFrom(
+                //       backgroundColor: Colors.red,
+                //       foregroundColor: Colors.white,
+                //       elevation: 0,
+                //       padding: const EdgeInsets.symmetric(vertical: 14),
+                //       shape: RoundedRectangleBorder(
+                //         borderRadius: BorderRadius.circular(12),
+                //       ),
+                //     ),
+                //     onPressed: () {
+                //       Get.dialog(
+                //         CustomConfirmationDialog(
+                //           header: "logout".tr,
+                //           body: "are_you_sure_you_want_to_logout".tr,
+                //           yesText: "logout".tr,
+                //           onYes: () {
+                //             Get.back();
+                //             controller.logout();
+                //           },
+                //         ),
+                //         barrierDismissible: false,
+                //       );
+                //     },
+                //     child: Row(
+                //       mainAxisAlignment: MainAxisAlignment.center,
+                //       children: [
+                //         const Icon(Icons.logout),
+                //         const SizedBox(width: 8),
+                //         Text(
+                //           "logout".tr,
+                //           style: const TextStyle(
+                //             fontSize: 16,
+                //             fontWeight: FontWeight.bold,
+                //           ),
+                //         ),
+                //       ],
+                //     ),
+                //   ),
+                // ),
 
-                  //const SizedBox(height: 40),
-                ],
-              ),
+                //const SizedBox(height: 40),
+              ],
             ),
-          )),
+          ),
+        ),
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            15,
-            8,
-            15,
-            16,
-          ),
+          padding: const EdgeInsets.fromLTRB(15, 8, 15, 16),
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
@@ -283,7 +318,7 @@ class Page3View extends GetView<DashboardController> {
                 if (icon != null) ...[
                   const SizedBox(width: 4),
                   Icon(icon, size: 16, color: iconColor),
-                ]
+                ],
               ],
             ),
             const SizedBox(height: 4),
@@ -325,10 +360,7 @@ class Page3View extends GetView<DashboardController> {
   //   );
   // }
 
-  Widget _settingsTile(
-    String title, {
-    VoidCallback? onTap,
-  }) {
+  Widget _settingsTile(String title, {VoidCallback? onTap}) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: onTap,

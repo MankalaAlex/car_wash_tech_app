@@ -43,10 +43,7 @@ class CustLocationController extends GetxController {
     booking = Get.arguments as BookingModel;
 
     if (booking.latitude != null && booking.longitude != null) {
-      customerLocation.value = LatLng(
-        booking.latitude!,
-        booking.longitude!,
-      );
+      customerLocation.value = LatLng(booking.latitude!, booking.longitude!);
     }
 
     await loadMarkers();
@@ -60,10 +57,7 @@ class CustLocationController extends GetxController {
 
       final empId = await SharedPrefsHelper.getString("employeeId");
 
-      final body = {
-        "booking_id": booking.id,
-        "employee_id": empId,
-      };
+      final body = {"booking_id": booking.id, "employee_id": empId};
 
       final response = await repository.postArrivedBooking(body);
 
@@ -73,12 +67,40 @@ class CustLocationController extends GetxController {
       successToast("arrived_confirmed".tr);
 
       // Navigate to Task Details with updated booking
-      Get.toNamed(
-        Routes.taskDetails,
-        arguments: updatedBooking,
-      );
+      Get.toNamed(Routes.taskDetails, arguments: updatedBooking);
     } catch (e) {
       errorToast("failed_to_mark_arrival".tr);
+    } finally {
+      isLoading(false);
+    }
+  }
+
+  /// Asks the office to CANCEL this wash (ARRIVED state).
+  ///
+  /// Not a release: the office reviews the report and decides whether the
+  /// customer is refunded. The booking leaves this technician's list, so he goes
+  /// back to the dashboard and can take other jobs.
+  Future<bool> requestCancellation({
+    required String reasonCode,
+    String? notes,
+  }) async {
+    try {
+      isLoading(true);
+
+      final empId = await SharedPrefsHelper.getString("employeeId");
+
+      await repository.postCancelRequestBooking({
+        "booking_id": booking.id,
+        "employee_id": empId,
+        "reason_code": reasonCode,
+        if (notes != null && notes.trim().isNotEmpty) "notes": notes.trim(),
+      });
+
+      successToast("cancel_wash_success".tr);
+      return true;
+    } catch (e) {
+      errorToast("failed_to_cancel_wash".tr);
+      return false;
     } finally {
       isLoading(false);
     }
@@ -131,10 +153,7 @@ class CustLocationController extends GetxController {
 
     final position = await Geolocator.getCurrentPosition();
 
-    technicianLocation.value = LatLng(
-      position.latitude,
-      position.longitude,
-    );
+    technicianLocation.value = LatLng(position.latitude, position.longitude);
     // technicianLocation.value = const LatLng(
     //   24.71420,
     //   46.67610,
@@ -166,8 +185,9 @@ class CustLocationController extends GetxController {
       distanceText.value =
           "${(data["distanceMeters"] / 1000).toStringAsFixed(1)} ${'unit_km'.tr}";
 
-      final seconds =
-          int.parse(data["duration"].toString().replaceAll("s", ""));
+      final seconds = int.parse(
+        data["duration"].toString().replaceAll("s", ""),
+      );
 
       durationText.value = "${(seconds / 60).round()} ${'unit_min'.tr}";
 
@@ -184,10 +204,7 @@ class CustLocationController extends GetxController {
     polylines.clear();
 
     final points = coordinates.map<LatLng>((e) {
-      return LatLng(
-        e[1].toDouble(),
-        e[0].toDouble(),
-      );
+      return LatLng(e[1].toDouble(), e[0].toDouble());
     }).toList();
 
     polylines.add(
@@ -253,9 +270,7 @@ class CustLocationController extends GetxController {
           markerId: const MarkerId("customer"),
           position: customerLocation.value!,
           icon: homeMarker ?? BitmapDescriptor.defaultMarker,
-          infoWindow: InfoWindow(
-            title: booking.customerName,
-          ),
+          infoWindow: InfoWindow(title: booking.customerName),
         ),
       );
     }
@@ -320,9 +335,7 @@ class CustLocationController extends GetxController {
       ),
     );
 
-    mapController!.animateCamera(
-      CameraUpdate.newLatLngBounds(bounds, 80),
-    );
+    mapController!.animateCamera(CameraUpdate.newLatLngBounds(bounds, 80));
   }
 
   Future<void> loadMarkers() async {

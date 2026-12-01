@@ -1,6 +1,11 @@
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:car_wash_technician/app/helpers/booking_time.dart';
+import 'package:car_wash_technician/app/helpers/notification_permission_helper.dart';
 import 'package:car_wash_technician/app/helpers/secure_store.dart';
 import 'package:car_wash_technician/app/helpers/shared_preferences.dart';
 import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
@@ -11,7 +16,19 @@ import 'package:car_wash_technician/app/models/bookings/history_model.dart';
 import 'package:car_wash_technician/app/routes/app_routes.dart';
 import 'package:car_wash_technician/app/services/socket_service.dart';
 
-class DashboardController extends GetxController {
+/// Which slice of the booking history is currently shown.
+enum HistoryFilter {
+  /// Everything (default).
+  all,
+
+  /// Jobs whose slot is today (Saudi day).
+  today,
+
+  /// Jobs whose slot is before today.
+  previous,
+}
+
+class DashboardController extends GetxController with WidgetsBindingObserver {
   final BookingsRepository repository = BookingsRepository();
   final AuthRepository authRepo = AuthRepository();
   final SocketService socketService = Get.find<SocketService>();
@@ -28,6 +45,14 @@ class DashboardController extends GetxController {
   /// Guards against overlapping tab refreshes (fast tab tapping).
   bool _isTabRefreshing = false;
 
+  /// Tab requested while a refresh was still running.
+  ///
+  /// Previously this was silently dropped, so a quick "History → Home" tap
+  /// kept the old Home data (a booking created in the meantime never showed up
+  /// until a manual pull-to-refresh). The last request wins and is replayed as
+  /// soon as the running refresh finishes.
+  int? _queuedTabIndex;
+
   /// Bottom navigation tap: switch tab and reload that tab's data.
   void updateIndex(int index) {
     selectedIndex.value = index;
@@ -38,40 +63,64 @@ class DashboardController extends GetxController {
   /// Runs silently (no full-page skeleton) so the tab keeps showing the
   /// previous data until the fresh response arrives.
   Future<void> refreshTab(int index) async {
-    if (_isTabRefreshing) return;
-    _isTabRefreshing = true;
+    if (_isTabRefreshing) {
+      _queuedTabIndex = index;
+      debugPrint("[tab] refresh tab #$index queued");
+      return;
+    }
 
+    _isTabRefreshing = true;
     debugPrint("[tab] refresh tab #$index");
 
     try {
-      switch (index) {
-        // HOME
-        case 0:
-          await Future.wait([
-            loadEmployeeData(),
-            fetchPendingBookings(),
-            fetchAssignedBookings(),
-            fetchBookingHistory(),
-          ]);
-          calculateSummary();
-          _updateActiveBooking();
-          loadTechnicianLocation(); // refresh the distance row
-          break;
-
-        // HISTORY
-        case 1:
-          await fetchBookingHistory();
-          break;
-
-        // PROFILE
-        case 2:
-          await loadEmployeeData();
-          break;
-      }
+      await _loadTabData(index);
     } catch (e) {
       debugPrint("refreshTab($index) error: $e");
     } finally {
       _isTabRefreshing = false;
+    }
+
+    // Replay the tab the technician tapped while this refresh was running.
+    final queued = _queuedTabIndex;
+    _queuedTabIndex = null;
+
+    if (queued != null) {
+      await refreshTab(queued);
+    }
+  }
+
+  /// Reloads everything shown on the Home tab (pending + assigned + history +
+  /// summary + distance). Same effect as pull-to-refresh.
+  ///
+  /// Called when the technician returns to Home, when the app comes back to the
+  /// foreground and when a "new booking" push arrives, so a freshly booked
+  /// service shows up without a manual refresh.
+  Future<void> refreshHomeData() => refreshTab(0);
+
+  Future<void> _loadTabData(int index) async {
+    switch (index) {
+      // HOME
+      case 0:
+        await Future.wait([
+          loadEmployeeData(),
+          fetchPendingBookings(),
+          fetchAssignedBookings(),
+          fetchBookingHistory(),
+        ]);
+        calculateSummary();
+        _updateActiveBooking();
+        loadTechnicianLocation(); // refresh the distance row
+        break;
+
+      // HISTORY
+      case 1:
+        await fetchBookingHistory();
+        break;
+
+      // PROFILE
+      case 2:
+        await loadEmployeeData();
+        break;
     }
   }
 
@@ -80,6 +129,47 @@ class DashboardController extends GetxController {
   var todaysTasks = <BookingModel>[].obs;
 
   var isLoading = false.obs;
+
+  // ---------------------------------------
+  // DASHBOARD SECTIONS (TODAY / REMAINING)
+  // ---------------------------------------
+  /// Pending bookings whose slot is **today** (Saudi wall-clock day),
+  /// earliest slot first.
+  ///
+  /// Bookings without a slot time are kept here so they can never disappear
+  /// from the dashboard.
+  List<BookingModel> get todayPendingTasks => _sortedBySlot(
+        pendingBookings.where(
+          (b) => b.scheduledAt == null || BookingTime.isToday(b.scheduledAt),
+        ),
+      );
+
+  /// Accepted bookings (ASSIGNED / ARRIVED / IN_PROGRESS) scheduled today,
+  /// earliest slot first. Merged with [todayPendingTasks] into one single
+  /// "Today's Tasks" block.
+  List<BookingModel> get todayAcceptedTasks => _sortedBySlot(
+        todaysTasks.where((b) => BookingTime.isToday(b.scheduledAt)),
+      );
+
+  /// The "Today's Tasks" list: today's accepted + today's pending jobs,
+  /// interleaved in ascending slot order.
+  List<BookingModel> get todaySectionTasks =>
+      _sortedBySlot([...todayAcceptedTasks, ...todayPendingTasks]);
+
+  /// Pending bookings scheduled **after** today (tomorrow or later),
+  /// earliest slot first. Shown in the "Remaining Tasks" block.
+  List<BookingModel> get upcomingPendingTasks => _sortedBySlot(
+        pendingBookings.where((b) => BookingTime.isAfterToday(b.scheduledAt)),
+      );
+
+  /// Number shown in the "N Pending" badge of the Today's Tasks header.
+  int get todayPendingCount => todayPendingTasks.length;
+
+  static List<BookingModel> _sortedBySlot(Iterable<BookingModel> bookings) {
+    final list = bookings.toList();
+    list.sort((a, b) => BookingTime.compareSlots(a.scheduledAt, b.scheduledAt));
+    return list;
+  }
 
   // ---------------------------------------
   // TECHNICIAN LOCATION → DISTANCE TO BOOKING
@@ -103,15 +193,107 @@ class DashboardController extends GetxController {
   Rxn<BookingModel> activeBooking = Rxn<BookingModel>();
   RxString employeeName = ''.obs;
   RxString designation = ''.obs;
+  RxString serviceAreas = ''.obs;
 
   // HISTORY
   var historyBookings = <HistoryBookingModel>[].obs;
   var searchText = "".obs;
 
+  /// Quick filter chips on the History tab.
+  var historyFilter = HistoryFilter.all.obs;
+
+  /// Exact day picked from the calendar (wins over [historyFilter]).
+  /// Both sides are compared as **Saudi wall-clock** dates.
+  Rxn<DateTime> historyDate = Rxn<DateTime>();
+
+  /// Applies a quick filter and clears any calendar date.
+  void setHistoryFilter(HistoryFilter filter) {
+    historyFilter.value = filter;
+    historyDate.value = null;
+  }
+
+  /// Opens the calendar so the technician can jump to one specific day.
+  Future<void> pickHistoryDate() async {
+    final context = Get.context;
+    if (context == null) return;
+
+    final today = BookingTime.nowWallClock();
+    final initial =
+        historyDate.value ?? DateTime(today.year, today.month, today.day);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(today.year - 2),
+      lastDate: DateTime(today.year + 1, 12, 31),
+    );
+
+    if (picked != null) {
+      historyDate.value = picked;
+    }
+  }
+
+  /// Removes the calendar date and shows everything again.
+  void clearHistoryDate() {
+    historyDate.value = null;
+    historyFilter.value = HistoryFilter.all;
+  }
+
   @override
   void onInit() {
     super.onInit();
+
+    // Coming back from the background (e.g. tapped a push notification) should
+    // reload the Home tab so a new booking is visible immediately.
+    WidgetsBinding.instance.addObserver(this);
+
     _initializeAsync();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+
+    // The notification permission is asked here - on the home screen, after
+    // login - instead of on the language selection / login screens. It is asked
+    // again on every app start until the technician accepts it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ensureNotificationPermission();
+    });
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
+  }
+
+  /// True once the app was actually backgrounded, so the very first
+  /// `resumed` event of a cold start does not trigger a second load.
+  bool _wasBackgrounded = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _wasBackgrounded = true;
+      return;
+    }
+
+    if (state == AppLifecycleState.resumed && _wasBackgrounded) {
+      _wasBackgrounded = false;
+
+      // Still not granted -> ask again. Silently returns when it is granted,
+      // and shows no dialog so he is not interrupted when just switching back
+      // to the app (e.g. after allowing it in the system settings).
+      ensureNotificationPermission(showSettingsDialog: false);
+
+      if (selectedIndex.value == 0) {
+        debugPrint("[tab] app resumed -> refresh home");
+        refreshHomeData();
+      }
+    }
   }
 
   /// Initialize all async operations
@@ -463,43 +645,45 @@ class DashboardController extends GetxController {
   //   );
   // }
 
-  bool isToday(DateTime? date) {
-    if (date == null) return false;
-    final now = DateTime.now();
-    return date.year == now.year &&
-        date.month == now.month &&
-        date.day == now.day;
-  }
+  bool isToday(DateTime? date) => BookingTime.isToday(date);
 
   void calculateSummary() {
-    int pending = 0;
-    int accepted = 0;
+    /// Every counter below is based on the **slot date** (the day the job is
+    /// scheduled for, Saudi time) — never on the creation date.
+    ///
+    /// Counting by `created_at` made a job booked today for tomorrow show up
+    /// in "Today's Summary" (TOTAL JOBS 2 / PENDING 2) while "Today's Tasks"
+    /// only listed one. The card is titled *Today's* Summary, so it must match
+    /// the jobs scheduled for today.
+
+    /// PENDING TODAY (pending jobs whose slot is today)
+    final int pending = todayPendingTasks.length;
+
+    /// ACCEPTED / ACTIVE TODAY (accepted jobs whose slot is today)
+    final int accepted = todayAcceptedTasks.where((booking) {
+      return booking.status == "ASSIGNED" ||
+          booking.status == "ARRIVED" ||
+          booking.status == "IN_PROGRESS";
+    }).length;
+
+    /// COMPLETED TODAY + EARNINGS
+    ///
+    /// A finished job counts for today when its slot was today **or** when it
+    /// was actually completed today (late completion of an older slot), so
+    /// work done today is never hidden from the summary.
     int completed = 0;
     int earnings = 0;
 
-    /// PENDING TODAY (created today)
-    for (var booking in pendingBookings) {
-      if (isToday(booking.createdAt)) {
-        pending++;
-      }
-    }
+    for (final booking in historyBookings) {
+      if (booking.status != "COMPLETED") continue;
 
-    /// ACCEPTED TODAY (status became ASSIGNED today)
-    /// ACCEPTED / ACTIVE TODAY
-    for (var booking in todaysTasks) {
-      if (booking.status == "ASSIGNED" ||
-          booking.status == "ARRIVED" ||
-          booking.status == "IN_PROGRESS") {
-        accepted++;
-      }
-    }
+      final bool slotToday = BookingTime.isToday(booking.scheduledAt);
+      final bool completedToday = BookingTime.isToday(booking.updatedAt);
 
-    /// COMPLETED TODAY + EARNINGS
-    for (var booking in historyBookings) {
-      if (booking.status == "COMPLETED" && isToday(booking.updatedAt)) {
-        completed++;
-        earnings += int.tryParse(booking.amount) ?? 0;
-      }
+      if (!slotToday && !completedToday) continue;
+
+      completed++;
+      earnings += int.tryParse(booking.amount) ?? 0;
     }
 
     todaysPending.value = pending;
@@ -513,6 +697,39 @@ class DashboardController extends GetxController {
     designation.value = await SharedPrefsHelper.getString(
       "employeeDesignation",
     );
+
+    // Coverage is saved under two keys by the login flow:
+    //   employeeServiceZones -> the map areas the admin drew (the real one now)
+    //   employeeServiceAreas -> the legacy pincode list (usually empty)
+    // Reading only the legacy key left the profile chip blank for every
+    // technician who has zones but no pincode areas.
+    final zones = await _readStoredList("employeeServiceZones");
+    final areas = await _readStoredList("employeeServiceAreas");
+
+    serviceAreas.value = <String>{...zones, ...areas}.join(', ');
+  }
+
+  /// Reads a JSON array of strings from SharedPreferences.
+  ///
+  /// Older builds stored raw text, so a value that is not valid JSON is used
+  /// as a single entry instead of being dropped.
+  Future<List<String>> _readStoredList(String key) async {
+    final raw = await SharedPrefsHelper.getString(key);
+    if (raw.trim().isEmpty) return const [];
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .map((item) => item.toString())
+            .where((item) => item.trim().isNotEmpty)
+            .toList();
+      }
+    } catch (_) {
+      // not JSON — fall through and treat it as plain text
+    }
+
+    return [raw];
   }
 
   // ---------------------------------------
@@ -575,6 +792,15 @@ class DashboardController extends GetxController {
   // ACCEPT BOOKING
   // ---------------------------------------
   Future<void> acceptBooking(BookingModel booking) async {
+    // ONE JOB AT A TIME: while a job is ASSIGNED / ARRIVED / IN_PROGRESS the
+    // technician must finish (or release) it before he can take another one.
+    // The backend enforces the same rule, this is only the fast, friendly check.
+    final active = activeBooking.value;
+    if (active != null && active.id != booking.id) {
+      errorToast("already_have_active_service".tr);
+      return;
+    }
+
     try {
       final empId = await SharedPrefsHelper.getString("employeeId");
       final empName = await SharedPrefsHelper.getString("employeeName");
@@ -597,8 +823,39 @@ class DashboardController extends GetxController {
 
       calculateSummary();
 
+      // Show the accepted job in the "Resume work" card immediately instead
+      // of waiting for the next pull-to-refresh.
+      _updateActiveBooking();
+      _recalculateDistances();
+
       successToast("booking_assigned".tr);
+    } on DioException catch (e) {
+      // The backend refuses the accept with a reason (e.g. the customer asked
+      // to cancel the booking). Show that reason instead of a generic failure
+      // and drop the booking from the list so it cannot be tapped again.
+      final data = e.response?.data;
+      final message = data is Map ? data["message"]?.toString() : null;
+      final code = data is Map ? data["error"]?.toString() : null;
+
+      if (code == "CANCELLATION_REQUESTED") {
+        pendingBookings.removeWhere((b) => b.id == booking.id);
+        calculateSummary();
+      }
+
+      // The backend refused because another job is still active (two devices,
+      // or a booking assigned by the admin in the meantime): reload so the
+      // "Resume work" card reflects the real active job.
+      if (code == "ACTIVE_BOOKING_EXISTS") {
+        await refreshHomeData();
+      }
+
+      errorToast(
+        (message != null && message.isNotEmpty)
+            ? message
+            : "failed_to_accept_booking".tr,
+      );
     } catch (e) {
+      print("Error accepting booking: $e");
       errorToast("failed_to_accept_booking".tr);
     }
   }
@@ -663,14 +920,183 @@ class DashboardController extends GetxController {
   // }
 
   // ---------------------------------------
+  // RELEASE AN ACCEPTED BOOKING
+  // ---------------------------------------
+
+  /// Reasons offered in the "can't do this booking" dialog.
+  /// The code is what the backend receives, the label is what the technician reads.
+  static const List<Map<String, String>> releaseReasons = [
+    {
+      'code': 'accepted_by_mistake',
+      'key': 'release_reason_accepted_by_mistake',
+    },
+    {'code': 'too_far', 'key': 'release_reason_too_far'},
+    {'code': 'vehicle_issue', 'key': 'release_reason_vehicle_issue'},
+    {'code': 'not_available', 'key': 'release_reason_not_available'},
+    {'code': 'other', 'key': 'release_reason_other'},
+  ];
+
+  /// Hands an ALREADY ACCEPTED booking back to the pool.
+  ///
+  /// The booking does not disappear: the backend puts it back to PENDING (with
+  /// no technician), notifies the other eligible technicians and pushes a
+  /// "we are assigning another technician" message to the customer.
+  Future<bool> releaseBooking(
+    BookingModel booking, {
+    required String reasonCode,
+    String? reason,
+  }) async {
+    try {
+      final empId = await SharedPrefsHelper.getString("employeeId");
+      final empName = await SharedPrefsHelper.getString("employeeName");
+
+      await repository.postReleaseBooking({
+        "booking_id": booking.id,
+        "employee_id": empId,
+        "employee_name": empName,
+        "reason_code": reasonCode,
+        if (reason != null && reason.trim().isNotEmpty) "reason": reason.trim(),
+      });
+
+      // Drop it from this technician's lists right away: it is not his anymore.
+      todaysTasks.removeWhere((b) => b.id == booking.id);
+      pendingBookings.removeWhere((b) => b.id == booking.id);
+      if (activeBooking.value?.id == booking.id) {
+        activeBooking.value = null;
+      }
+      calculateSummary();
+
+      successToast("booking_released_success".tr);
+
+      await refreshAll();
+      return true;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final message = data is Map ? data["message"]?.toString() : null;
+
+      errorToast(
+        (message != null && message.isNotEmpty)
+            ? message
+            : "failed_to_release_booking".tr,
+      );
+      return false;
+    } catch (e) {
+      print("Error releasing booking: $e");
+      errorToast("failed_to_release_booking".tr);
+      return false;
+    }
+  }
+
+  // ---------------------------------------
+  // CANCEL A WASH (request, ARRIVED / IN_PROGRESS)
+  // ---------------------------------------
+
+  /// Reasons offered when the technician asks to CANCEL a wash he already
+  /// arrived at / already started. The code goes to the backend.
+  static const List<Map<String, String>> cancelWashReasons = [
+    {'code': 'CUSTOMER_REFUSED', 'key': 'cancel_reason_customer_refused'},
+    {'code': 'VEHICLE_CONDITION', 'key': 'cancel_reason_vehicle_condition'},
+    {'code': 'EQUIPMENT_ISSUE', 'key': 'cancel_reason_equipment'},
+    {'code': 'SAFETY_ISSUE', 'key': 'cancel_reason_safety'},
+    {'code': 'OTHER', 'key': 'cancel_reason_other'},
+  ];
+
+  /// Sends a cancellation request to the office for an ARRIVED / IN_PROGRESS
+  /// booking.
+  ///
+  /// This is NOT a release: the customer is only refunded if the office
+  /// approves it. The booking leaves this technician's lists right away (it
+  /// shows up in his history as "under review"), so he can take other jobs. If
+  /// the office rejects the request the booking comes back to him.
+  Future<bool> requestCancellation(
+    BookingModel booking, {
+    required String reasonCode,
+    String? notes,
+  }) async {
+    try {
+      final empId = await SharedPrefsHelper.getString("employeeId");
+
+      await repository.postCancelRequestBooking({
+        "booking_id": booking.id,
+        "employee_id": empId,
+        "reason_code": reasonCode,
+        if (notes != null && notes.trim().isNotEmpty) "notes": notes.trim(),
+      });
+
+      // Not his to work on any more — remove it from the active lists.
+      todaysTasks.removeWhere((b) => b.id == booking.id);
+      pendingBookings.removeWhere((b) => b.id == booking.id);
+      if (activeBooking.value?.id == booking.id) {
+        activeBooking.value = null;
+      }
+      calculateSummary();
+
+      successToast("cancel_wash_success".tr);
+
+      await refreshAll();
+      return true;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      final message = data is Map ? data["message"]?.toString() : null;
+
+      errorToast(
+        (message != null && message.isNotEmpty)
+            ? message
+            : "failed_to_cancel_wash".tr,
+      );
+      return false;
+    } catch (e) {
+      print("Error requesting cancellation: $e");
+      errorToast("failed_to_cancel_wash".tr);
+      return false;
+    }
+  }
+
+  // ---------------------------------------
   // HISTORY
   // ---------------------------------------
   List<HistoryBookingModel> get filteredHistory {
-    if (searchText.value.isEmpty) return historyBookings;
+    List<HistoryBookingModel> list = historyBookings;
+
+    // 1) DATE / QUICK FILTER
+    final pickedDay = historyDate.value;
+
+    if (pickedDay != null) {
+      // Exact day selected in the calendar.
+      list = list.where((b) {
+        final slot = BookingTime.wallClock(b.scheduledAt);
+        if (slot == null) return false;
+
+        return slot.year == pickedDay.year &&
+            slot.month == pickedDay.month &&
+            slot.day == pickedDay.day;
+      }).toList();
+    } else if (historyFilter.value != HistoryFilter.all) {
+      list = list.where((b) {
+        if (historyFilter.value == HistoryFilter.today) {
+          return BookingTime.isToday(b.scheduledAt);
+        }
+
+        // previous = any slot before today
+        final slot = BookingTime.wallClock(b.scheduledAt);
+        if (slot == null) return false;
+
+        final today = BookingTime.nowWallClock();
+
+        return DateTime(
+          slot.year,
+          slot.month,
+          slot.day,
+        ).isBefore(DateTime(today.year, today.month, today.day));
+      }).toList();
+    }
+
+    // 2) SEARCH TEXT
+    if (searchText.value.isEmpty) return list;
 
     final q = searchText.value.toLowerCase();
 
-    return historyBookings.where((b) {
+    return list.where((b) {
       return b.customerName.toLowerCase().contains(q) ||
           b.serviceName.toLowerCase().contains(q) ||
           b.localizedServiceName.toLowerCase().contains(q) ||

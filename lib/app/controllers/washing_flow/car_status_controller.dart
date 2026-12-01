@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:car_wash_technician/app/helpers/contact_launcher.dart';
 import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
 import 'package:car_wash_technician/app/helpers/inspection_media_store.dart';
 import 'package:car_wash_technician/app/helpers/shared_preferences.dart';
@@ -34,6 +35,52 @@ class CarStatusController extends GetxController {
   final isLoading = false.obs;
   final isRestoring = false.obs;
 
+  /// Asks the office to CANCEL this wash (ARRIVED / IN_PROGRESS).
+  ///
+  /// The booking is cancelled permanently (nothing to continue afterwards) and
+  /// only the office decides about the customer's refund.
+  Future<bool> requestCancellation({
+    required String reasonCode,
+    String? notes,
+  }) async {
+    try {
+      isLoading(true);
+
+      final empId = await SharedPrefsHelper.getString("employeeId");
+
+      await bookingsRepo.postCancelRequestBooking({
+        "booking_id": booking.id,
+        "employee_id": empId,
+        "reason_code": reasonCode,
+        if (notes != null && notes.trim().isNotEmpty) "notes": notes.trim(),
+      });
+
+      successToast("cancel_wash_success".tr);
+      return true;
+    } catch (e) {
+      errorToast("failed_to_cancel_wash".tr);
+      return false;
+    } finally {
+      isLoading(false);
+    }
+  }
+
+  /// Continues to the payment screen WITHOUT uploading photos.
+  ///
+  /// The photos are the normal rule, but the technician may not be able to take
+  /// them (camera broken, phone died, customer refused). The completion is
+  /// flagged so the office can see the wash was closed "blind".
+  void continueWithoutImages({String? reason}) {
+    Get.toNamed(
+      Routes.paymentScreen,
+      arguments: {
+        'booking': booking,
+        'skip_images': true,
+        'skip_images_reason': reason ?? '',
+      },
+    );
+  }
+
   bool get canAddBeforePhoto => beforePhotos.length < maxImagesPerSection;
   bool get canAddAfterPhoto => afterPhotos.length < maxImagesPerSection;
 
@@ -43,6 +90,18 @@ class CarStatusController extends GetxController {
     super.onInit();
     _restoreSavedPhotos();
   }
+
+  // ================= CUSTOMER CONTACT =================
+
+  /// Opens the dialer with the customer number (Task Details behaviour).
+  Future<void> callCustomer() => launchPhoneDialer(booking.customerPhone);
+
+  /// Opens Google Maps driving navigation to the customer address
+  /// (Customer Location screen behaviour).
+  Future<void> openGoogleMapsNavigation() => launchGoogleMapsNavigation(
+    latitude: booking.latitude,
+    longitude: booking.longitude,
+  );
 
   // ================= DRAFT PERSISTENCE =================
 
@@ -81,7 +140,7 @@ class CarStatusController extends GetxController {
     );
   }
 
-// ================= IMAGE PICK =================
+  // ================= IMAGE PICK =================
 
   Future<void> _pickImage({
     required ImageSource source,
@@ -144,10 +203,7 @@ class CarStatusController extends GetxController {
                 title: Text("camera".tr),
                 onTap: () {
                   Get.back();
-                  _pickImage(
-                    source: ImageSource.camera,
-                    isBefore: isBefore,
-                  );
+                  _pickImage(source: ImageSource.camera, isBefore: isBefore);
                 },
               ),
               ListTile(
@@ -155,10 +211,7 @@ class CarStatusController extends GetxController {
                 title: Text("gallery".tr),
                 onTap: () {
                   Get.back();
-                  _pickImage(
-                    source: ImageSource.gallery,
-                    isBefore: isBefore,
-                  );
+                  _pickImage(source: ImageSource.gallery, isBefore: isBefore);
                 },
               ),
             ],
@@ -262,10 +315,7 @@ class CarStatusController extends GetxController {
         bookingId: booking.id,
         type: _typeBefore,
       );
-      await InspectionMediaStore.clear(
-        bookingId: booking.id,
-        type: _typeAfter,
-      );
+      await InspectionMediaStore.clear(bookingId: booking.id, type: _typeAfter);
 
       Get.toNamed(Routes.paymentScreen, arguments: booking);
     } catch (e) {

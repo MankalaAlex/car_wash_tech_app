@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_technician/app/controllers/washing_flow/task_completed_controller.dart';
+import 'package:car_wash_technician/app/custome_widgets/saudi_riyal_price.dart';
+import 'package:car_wash_technician/app/helpers/booking_time.dart';
 import 'package:car_wash_technician/app/routes/app_routes.dart';
 import 'package:car_wash_technician/app/theme/app_theme.dart';
 
@@ -132,6 +134,103 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
                       const SizedBox(height: 20),
 
                       // --------------------------------
+                      // SERVICE DATE + SLOT TIME
+                      // --------------------------------
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.borderLightGrayLight,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "date".tr,
+                                    style: const TextStyle(
+                                      color: Colors.black45,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 16,
+                                        color: Colors.black54,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Expanded(
+                                        child: Text(
+                                          BookingTime.date(
+                                            controller.booking.scheduledAt,
+                                          ),
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              width: 1,
+                              height: 34,
+                              color: Colors.black12,
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "time".tr,
+                                    style: const TextStyle(
+                                      color: Colors.black45,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.access_time,
+                                        size: 16,
+                                        color: Colors.black54,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Expanded(
+                                        child: Text(
+                                          BookingTime.time(
+                                            controller.booking.scheduledAt,
+                                          ),
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 25),
+                      // --------------------------------
                       // TIME ROW
                       // --------------------------------
                       // Container(
@@ -213,7 +312,6 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
                       //     ],
                       //   ),
                       // ),
-                      const SizedBox(height: 25),
 
                       // --------------------------------
                       // TOTAL AMOUNT
@@ -228,7 +326,7 @@ class TaskCompletedView extends GetView<TaskCompletedController> {
                             ),
                           ),
                           const Spacer(),
-                          Text(
+                          SaudiRiyalPrice(
                             controller.booking.amount,
                             style: const TextStyle(
                               color: AppColors.successLight,

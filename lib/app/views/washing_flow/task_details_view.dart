@@ -1,8 +1,9 @@
-import 'package:car_wash_technician/app/helpers/flutter_toast.dart';
+import 'package:car_wash_technician/app/helpers/booking_time.dart';
+import 'package:car_wash_technician/app/helpers/contact_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:car_wash_technician/app/controllers/washing_flow/task_details_controller.dart';
+import 'package:car_wash_technician/app/custome_widgets/saudi_riyal_price.dart';
 import 'package:car_wash_technician/app/theme/app_theme.dart';
 
 class TaskDetailsView extends GetView<TaskDetailsController> {
@@ -79,40 +80,8 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () async {
-                        // Keep digits and a leading "+" only, e.g.
-                        // "+966 50 123 1234" → "+966501231234".
-                        final phone = controller.booking.customerPhone
-                            .replaceAll(RegExp(r'[^\d+]'), '')
-                            .trim();
-
-                        if (phone.isEmpty) {
-                          errorToast("customer_phone_not_available".tr);
-                          return;
-                        }
-
-                        // ACTION_DIAL, not ACTION_CALL: no CALL_PHONE
-                        // permission needed, the number is pre-filled and the
-                        // technician presses the green button himself.
-                        final uri = Uri.parse('tel:$phone');
-
-                        try {
-                          // Do NOT gate this behind canLaunchUrl(): on
-                          // Android 11+ it returns false unless the dialer is
-                          // declared in <queries>, which caused
-                          // "This device cannot place a call."
-                          final launched = await launchUrl(
-                            uri,
-                            mode: LaunchMode.externalApplication,
-                          );
-
-                          if (!launched) {
-                            errorToast("device_cannot_place_call".tr);
-                          }
-                        } catch (_) {
-                          errorToast("device_cannot_place_call".tr);
-                        }
-                      },
+                      onTap: () =>
+                          launchPhoneDialer(controller.booking.customerPhone),
                       child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -187,7 +156,31 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                                 controller.booking.localizedServiceName,
                               ),
                               const SizedBox(height: 6),
-                              _Kv("amount".tr, "₹${controller.booking.amount}"),
+                              // WHEN the service is booked (date + slot time).
+                              _Kv(
+                                "date".tr,
+                                BookingTime.date(
+                                  controller.booking.scheduledAt,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              _Kv(
+                                "time".tr,
+                                BookingTime.time(
+                                  controller.booking.scheduledAt,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              _Kv.widget(
+                                "amount".tr,
+                                SaudiRiyalPrice(
+                                  controller.booking.amount,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -276,8 +269,8 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
-                      "₹${controller.booking.amount}",
+                    SaudiRiyalPrice(
+                      controller.booking.amount,
                       style: const TextStyle(
                         fontSize: 18,
                         color: Colors.blue,
@@ -347,8 +340,10 @@ class TaskDetailsView extends GetView<TaskDetailsController> {
 
 class _Kv extends StatelessWidget {
   final String k;
-  final String v;
-  const _Kv(this.k, this.v);
+  final String? v;
+  final Widget? valueWidget;
+  const _Kv(this.k, this.v) : valueWidget = null;
+  const _Kv.widget(this.k, this.valueWidget) : v = null;
 
   @override
   Widget build(BuildContext context) {
@@ -367,10 +362,11 @@ class _Kv extends StatelessWidget {
         ),
         Flexible(
           fit: FlexFit.loose, // FIX: instead of Expanded
-          child: Text(
-            v,
-            style: const TextStyle(fontSize: 16, color: Colors.black87),
-          ),
+          child: valueWidget ??
+              Text(
+                v ?? '',
+                style: const TextStyle(fontSize: 16, color: Colors.black87),
+              ),
         ),
       ],
     );

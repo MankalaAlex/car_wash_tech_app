@@ -223,6 +223,10 @@ const Map<String, String> arSA = {
       "تم تعطيل حسابك من قبل المشرف. يرجى التواصل مع الدعم.",
   "account_deactivated_contact_admin":
       "تم تعطيل الحساب. يرجى التواصل مع المشرف.",
+  "approval_pending_contact_partner":
+      "حسابك بانتظار موافقة المسؤول. يرجى التواصل مع الشريك.",
+  "approval_rejected_contact_partner":
+      "تم رفض حسابك من قبل المسؤول. يرجى التواصل مع الشريك.",
   "otp_resent": "تمت إعادة إرسال الرمز بنجاح",
   "otp_submitted": "تم إرسال الرمز",
   "change_mobile_number": "تغيير رقم الجوال",
@@ -251,7 +255,11 @@ const Map<String, String> arSA = {
   "notification_channel_name": "إشعارات الفني",
   "notification_channel_description": "حجوزات جديدة وتحديثات المهام",
   "new_notification": "إشعار جديد",
-
+  "notification_permission_blocked_title": "الإشعارات متوقفة",
+  "notification_permission_blocked_body":
+      "الإشعارات متوقفة لهذا التطبيق. افتح الإعدادات واسمح بالإشعارات حتى لا تفوتك أي حجوزات جديدة.",
+  "open_settings": "فتح الإعدادات",
+  "not_now": "ليس الآن",
   // ----------------------- Customer location / task details -----------------------
   "in_transit": "في الطريق",
   "destination_address": "عنوان الوجهة",
@@ -267,4 +275,77 @@ const Map<String, String> arSA = {
   "no_phone_number": "لا يوجد رقم هاتف",
   "customer_phone_not_available": "رقم هاتف العميل غير متاح.",
   "device_cannot_place_call": "هذا الجهاز لا يمكنه إجراء المكالمات.",
+
+  // ----------------------- Dashboard task blocks -----------------------
+  "todays_tasks_subtitle": "المهام المعلقة لهذا اليوم فقط",
+  "remaining_tasks": "المهام المتبقية",
+  "remaining_tasks_subtitle": "المهام في التواريخ القادمة",
+  "pending_count": "@count معلقة",
+  "no_remaining_tasks": "لا توجد مهام في التواريخ القادمة.",
+
+  // ----------------------- Booking details dialog -----------------------
+  "close": "إغلاق",
+  "customer_name": "اسم العميل",
+  "phone_number": "رقم الهاتف",
+  "service_description": "وصف الخدمة",
+  "schedule": "الموعد",
+  "date": "التاريخ",
+  "time": "الوقت",
+  "distance": "المسافة",
+  "booking_code": "رقم الحجز",
+  "booking_information": "معلومات الحجز",
+  "created_at": "تاريخ الإنشاء",
+  "updated_at": "آخر تحديث",
+
+  // ----------------------- History filters -----------------------
+  "all_tasks": "الكل",
+  "previous_tasks": "المهام السابقة",
+  "select_date": "اختر التاريخ",
+
+  // ----------------------- Not-today services -----------------------
+  "service_not_today_message":
+      "هذه الخدمة مجدولة في @date الساعة @time. سيكون القبول والرفض متاحين في ذلك اليوم.",
+
+  // ----------------------- Release an accepted booking -----------------------
+  "release_booking_help": "قبلت بالخطأ؟ أعد هذا الحجز",
+  "release_booking_title": "لا يمكنك تنفيذ هذا الحجز؟",
+  "release_booking_message":
+      "أخبرنا بالسبب. سيعود الحجز إلى قائمة الانتظار وسيتم إسناده لفني آخر، وسيتم إبلاغ العميل بأننا نُعيّن فنيًا آخر.",
+  "release_booking_confirm": "إعادة الحجز",
+  "release_booking_note_hint": "اكتب السبب (اختياري)",
+  "release_reason_accepted_by_mistake": "قبلته بالخطأ",
+  "release_reason_too_far": "المسافة بعيدة جدًا",
+  "release_reason_vehicle_issue": "مشكلة في المركبة أو الخدمة",
+  "release_reason_not_available": "غير متاح في ذلك الوقت",
+  "release_reason_other": "سبب آخر",
+  "booking_released_success": "تم إعادة الحجز. سيتم إسناده إلى فني آخر.",
+  "failed_to_release_booking": "تعذر إعادة الحجز. حاول مرة أخرى.",
+
+  // ----------------------- Cancel a wash (request) -----------------------
+  "cancel_wash_help": "إلغاء هذا الغسيل",
+  "cancel_wash_title": "إلغاء هذا الغسيل؟",
+  "cancel_wash_message":
+      "سيتم إرسال الحجز إلى الإدارة للمراجعة، وهم من يقرر استرداد المبلغ للعميل. يمكنك أثناء ذلك استلام أعمال أخرى — وإذا رفضوا الطلب سيعود الحجز إليك.",
+  "cancel_wash_confirm": "إرسال طلب الإلغاء",
+  "cancel_wash_note_hint": "أضف ملاحظة (مطلوبة عند اختيار سبب آخر)",
+  "cancel_wash_note_required": "يرجى وصف السبب.",
+  "cancel_wash_success":
+      "تم إرسال الطلب. ستراجعه الإدارة، ويمكنك متابعة أعمال أخرى.",
+  "failed_to_cancel_wash": "تعذر إرسال الطلب. حاول مرة أخرى.",
+  "cancel_reason_customer_refused": "العميل رفض إكمال الخدمة",
+  "cancel_reason_vehicle_condition": "مشكلة في حالة المركبة",
+  "cancel_reason_equipment": "مشكلة في المعدات أو الماء",
+  "cancel_reason_safety": "مشكلة تتعلق بالسلامة",
+  "cancel_reason_other": "سبب آخر",
+  "cancellation_under_review": "طلب إلغاء قيد المراجعة",
+  "cancellation_under_review_hint":
+      "بانتظار قرار الإدارة، وهم من يحدد استرداد المبلغ.",
+  "cancellation_rejected_by_office": "تم رفض الإلغاء — يرجى متابعة الغسيل",
+  "cancellation_approved_by_office": "تم الإلغاء بواسطة الفني",
+  "cancellation_review_message": "رسالة الإدارة",
+  "continue_without_photos": "المتابعة بدون صور",
+  "continue_without_photos_title": "المتابعة بدون صور؟",
+  "continue_without_photos_message":
+      "سيتم إغلاق الغسيل بدون صور قبل وبعد، وسترى الإدارة ذلك. استخدم هذا فقط إذا لم تتمكن من التصوير فعلاً.",
+  "continue_without_photos_reason_hint": "لماذا لا توجد صور؟ (اختياري)",
 };

@@ -13,7 +13,7 @@ class AppColors {
   static const Color bgLightSecondaryLight = Color(0xFFFFF5F1);
   static const Color bgLightSecondaryDark = Color(0xFFF7E9E3);
   static const Color bgLightblue = Color(0xFFEAF4FF);
-  
+
   //static
   //
 
@@ -95,6 +95,12 @@ class AppTheme {
     fontFamily: 'Montserrat',
     extensions: const [_lightTheme],
     textTheme: themeFont,
+    // Material 3 gives dialogs a grey "surface container" colour by default,
+    // which made every custom dialog look grey on the white screens.
+    dialogTheme: const DialogThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+    ),
     // scaffoldBackgroundColor: Colors.white,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(

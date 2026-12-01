@@ -19,6 +19,28 @@ class BookingsRepository {
     );
   }
 
+  /// Hands an already accepted booking back to the dispatch pool.
+  ///
+  /// The backend notifies the other technicians and pushes a "we are assigning
+  /// another technician" message to the customer.
+  Future<Response> postReleaseBooking(requestBody) async {
+    return await ApiService.post(
+      EndPoints.apiPostReleaseBooking,
+      requestBody,
+      requireAuthToken: true,
+    );
+  }
+
+  /// ARRIVED / IN_PROGRESS: ask the office to cancel this wash.
+  /// The booking leaves the technician's list until the office decides.
+  Future<Response> postCancelRequestBooking(requestBody) async {
+    return await ApiService.post(
+      EndPoints.apiPostCancelRequestBooking,
+      requestBody,
+      requireAuthToken: true,
+    );
+  }
+
   Future<Response> postStartWashing(requestBody) async {
     return await ApiService.post(
       EndPoints.apipoststartwashing,
@@ -50,9 +72,7 @@ class BookingsRepository {
     );
   }
 
-  Future<Response> getApiAssignedBookings({
-    Map<String, dynamic>? query,
-  }) async {
+  Future<Response> getApiAssignedBookings({Map<String, dynamic>? query}) async {
     return await ApiService.get(
       EndPoints.apigetassignedbookings,
       queryParameters: query,
@@ -60,9 +80,7 @@ class BookingsRepository {
     );
   }
 
-  Future<Response> getApiBookingHistory({
-    Map<String, dynamic>? query,
-  }) async {
+  Future<Response> getApiBookingHistory({Map<String, dynamic>? query}) async {
     return await ApiService.get(
       EndPoints.apigetbookinghistory,
       queryParameters: query,

@@ -39,6 +39,7 @@ dependencies:
   slide_to_act: ^2.0.2
   syncfusion_flutter_pdfviewer: ^29.1.38
   carousel_slider: ^5.1.1
+  lottie: ^3.3.2
 
   # API/network-related packages (commented out until APIs are needed)
   dio: ^5.8.0+1
@@ -71,6 +72,7 @@ flutter:
     - assets/app_icon/
     - assets/car_tech/
     - assets/no_data/
+    - assets/animations/
 
   
 
@@ -78,6 +80,11 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/app_icon/app_icon.png"
+  # Android adaptive icon (Android 8+) - designer-provided layers
+  adaptive_icon_background: "assets/app_icon/app_icon_background.png"
+  adaptive_icon_foreground: "assets/app_icon/app_icon_foreground.png"
+  # App Store rejects icons with an alpha channel
+  remove_alpha_ios: true
 
 dependency_overrides:
   google_maps_flutter_android: 2.18.4

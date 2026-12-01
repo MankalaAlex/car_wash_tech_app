@@ -1,4 +1,4 @@
-import 'package:car_wash_technician/app/custome_widgets/loader.dart';
+import 'package:car_wash_technician/app/custome_widgets/washgate_loading_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_technician/app/controllers/auth/login_controller.dart';
@@ -12,7 +12,7 @@ class LoginPageView extends GetView<LoginController> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
@@ -198,16 +198,14 @@ class LoginPageView extends GetView<LoginController> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            child: controller.isLoading.value
-                                ? loader()
-                                : Text(
-                                    "login".tr,
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
+                            child: Text(
+                              "login".tr,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -221,6 +219,16 @@ class LoginPageView extends GetView<LoginController> {
             );
           },
         ),
+      ),
+    );
+
+    // Full-screen Lottie loader (blurred login page behind it) while signing
+    // in, instead of a spinner inside the button.
+    return Obx(
+      () => WashGateLoadingOverlay(
+        visible: controller.isLoading.value,
+        semanticsLabel: "login".tr,
+        child: scaffold,
       ),
     );
   }

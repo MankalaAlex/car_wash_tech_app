@@ -28,28 +28,68 @@ class BookingTime {
 
   /// Converts the stored instant into a date whose UTC fields are the Saudi
   /// wall-clock values.
-  static DateTime? _riyadhWallClock(DateTime? dateTime) {
+  static DateTime? wallClock(DateTime? dateTime) {
     if (dateTime == null) return null;
     return dateTime.toUtc().add(_riyadhOffset);
   }
 
+  /// The current Saudi wall-clock date/time.
+  static DateTime nowWallClock() => DateTime.now().toUtc().add(_riyadhOffset);
+
+  /// True when [dateTime] falls on the current Saudi calendar day.
+  ///
+  /// Used by the dashboard to build the "Today's Tasks" block, so a booking
+  /// never lands in the wrong block because of the phone's timezone.
+  static bool isToday(DateTime? dateTime) {
+    final value = wallClock(dateTime);
+    if (value == null) return false;
+
+    final now = nowWallClock();
+
+    return value.year == now.year &&
+        value.month == now.month &&
+        value.day == now.day;
+  }
+
+  /// True when [dateTime] falls on a Saudi calendar day **after** today
+  /// (tomorrow or later). Used by the "Remaining Tasks" block.
+  static bool isAfterToday(DateTime? dateTime) {
+    final value = wallClock(dateTime);
+    if (value == null) return false;
+
+    final now = nowWallClock();
+
+    return DateTime(value.year, value.month, value.day).isAfter(
+      DateTime(now.year, now.month, now.day),
+    );
+  }
+
+  /// Ascending slot comparison used to order the task lists chronologically.
+  /// Bookings without a slot time are pushed to the end.
+  static int compareSlots(DateTime? first, DateTime? second) {
+    if (first == null && second == null) return 0;
+    if (first == null) return 1;
+    if (second == null) return -1;
+    return first.compareTo(second);
+  }
+
   /// `2026-11-04`
   static String date(DateTime? dateTime) {
-    final value = _riyadhWallClock(dateTime);
+    final value = wallClock(dateTime);
     if (value == null) return fallback;
     return DateFormat("yyyy-MM-dd", _locale).format(value);
   }
 
   /// `09:00 AM` (12h)
   static String time(DateTime? dateTime) {
-    final value = _riyadhWallClock(dateTime);
+    final value = wallClock(dateTime);
     if (value == null) return fallback;
     return DateFormat("hh:mm a", _locale).format(value);
   }
 
   /// `2026-11-04 09:00 AM`
   static String dateTime(DateTime? dateTime) {
-    final value = _riyadhWallClock(dateTime);
+    final value = wallClock(dateTime);
     if (value == null) return fallback;
     return "${date(value)} ${time(value)}";
   }

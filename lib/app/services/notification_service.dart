@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../controllers/dashboard/dashboard_controller.dart';
 import '../helpers/flutter_toast.dart';
@@ -14,10 +15,25 @@ import '../helpers/shared_preferences.dart';
 import '../repositories/notifications/fcm_repository.dart';
 import '../routes/app_routes.dart';
 
+/// Current state of the OS notification permission.
+enum NotificationPermissionStatus {
+  /// Notifications are allowed (provisional counts as allowed on iOS).
+  granted,
+
+  /// The system can still show its own permission prompt.
+  canAsk,
+
+  /// The technician denied it and the OS will not show the prompt again
+  /// (Android "don't ask again", iOS after any denial). Only the system
+  /// settings screen can change this now.
+  blocked,
+}
+
 /// Firebase Cloud Messaging for the technician app.
 ///
 /// Responsibilities:
-///  * request the notification permission,
+///  * expose the notification permission state / prompt
+///    (asked from the home screen, never on the language selection screen),
 ///  * register / refresh this device's FCM token with the backend
 ///    (`POST employee/fcm-token`) once an employee session exists,
 ///  * show incoming messages as local notifications while the app is in the
@@ -73,20 +89,21 @@ class NotificationService extends GetxService {
       debugPrint('[FCM] local notifications init failed: $e');
     }
 
-    try {
-      await _requestPermission();
-    } catch (e) {
-      debugPrint('[FCM] permission request failed: $e');
-    }
+    // The notification permission is intentionally NOT requested here: init()
+    // runs while the splash / language selection screen is visible, so the OS
+    // prompt showed up before the technician had even logged in. The prompt is
+    // triggered from the home screen instead (see
+    // `ensureNotificationPermission`), and repeated on every app start until
+    // the permission is granted.
 
     // iOS: let the system display foreground pushes as well.
     try {
       await FirebaseMessaging.instance
           .setForegroundNotificationPresentationOptions(
-            alert: true,
-            badge: true,
-            sound: true,
-          );
+        alert: true,
+        badge: true,
+        sound: true,
+      );
     } catch (_) {
       // Android ignores this call.
     }
@@ -103,8 +120,8 @@ class NotificationService extends GetxService {
 
     // Tap that launched the app from a terminated state.
     try {
-      final initialMessage = await FirebaseMessaging.instance
-          .getInitialMessage();
+      final initialMessage =
+          await FirebaseMessaging.instance.getInitialMessage();
       if (initialMessage != null) {
         unawaited(_handleTerminatedMessage(initialMessage));
       }
@@ -113,8 +130,8 @@ class NotificationService extends GetxService {
     }
 
     // Refreshed tokens must be pushed to the backend as well.
-    _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh
-        .listen(_onTokenRefresh);
+    _tokenRefreshSubscription =
+        FirebaseMessaging.instance.onTokenRefresh.listen(_onTokenRefresh);
 
     // If a session already exists (app restart / hot restart), make sure the
     // current token is registered.
@@ -162,10 +179,9 @@ class NotificationService extends GetxService {
         playSound: true,
       );
 
-      final androidPlugin = _localNotifications
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
+      final androidPlugin =
+          _localNotifications.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
 
       await androidPlugin?.createNotificationChannel(channel);
 
@@ -185,12 +201,82 @@ class NotificationService extends GetxService {
     }
 
     // A local notification may have launched the app (terminated state).
-    final launchDetails = await _localNotifications
-        .getNotificationAppLaunchDetails();
+    final launchDetails =
+        await _localNotifications.getNotificationAppLaunchDetails();
     final payload = launchDetails?.notificationResponse?.payload;
 
     if (launchDetails?.didNotificationLaunchApp == true && payload != null) {
       unawaited(_handlePayload(payload));
+    }
+  }
+
+  // ================= PERMISSION =================
+
+  /// Reads the notification permission **without** showing any prompt.
+  Future<NotificationPermissionStatus> permissionStatus() async {
+    if (kIsWeb) return NotificationPermissionStatus.granted;
+
+    try {
+      if (Platform.isAndroid) {
+        // permission_handler is the only plugin that can tell a plain denial
+        // apart from "don't ask again" (permanently denied).
+        final status = await Permission.notification.status;
+
+        if (status.isGranted || status.isLimited) {
+          return NotificationPermissionStatus.granted;
+        }
+        if (status.isPermanentlyDenied) {
+          return NotificationPermissionStatus.blocked;
+        }
+        return NotificationPermissionStatus.canAsk;
+      }
+
+      // iOS asks only once: any earlier denial is permanent.
+      final settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
+
+      switch (settings.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+        case AuthorizationStatus.provisional:
+          return NotificationPermissionStatus.granted;
+        case AuthorizationStatus.notDetermined:
+          return NotificationPermissionStatus.canAsk;
+        default:
+          return NotificationPermissionStatus.blocked;
+      }
+    } catch (e) {
+      debugPrint('[FCM] permission status unavailable: $e');
+      // Treat it as "askable" so the caller still shows the prompt.
+      return NotificationPermissionStatus.canAsk;
+    }
+  }
+
+  /// Shows the OS permission prompt when the system still allows it and
+  /// returns the resulting state.
+  Future<NotificationPermissionStatus> requestPermission() async {
+    if (kIsWeb) return NotificationPermissionStatus.granted;
+
+    if (await permissionStatus() == NotificationPermissionStatus.blocked) {
+      return NotificationPermissionStatus.blocked;
+    }
+
+    try {
+      await _requestPermission();
+    } catch (e) {
+      debugPrint('[FCM] permission request failed: $e');
+    }
+
+    return permissionStatus();
+  }
+
+  /// Opens this app's notification settings inside the OS settings app.
+  /// Returns false when the settings screen could not be opened.
+  Future<bool> openSystemSettings() async {
+    try {
+      return await openAppSettings();
+    } catch (e) {
+      debugPrint('[FCM] could not open the settings app: $e');
+      return false;
     }
   }
 
@@ -209,8 +295,7 @@ class NotificationService extends GetxService {
     if (!kIsWeb && Platform.isAndroid) {
       await _localNotifications
           .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
+              AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
     }
   }
@@ -226,8 +311,27 @@ class NotificationService extends GetxService {
     try {
       if (!await _hasSession()) return;
 
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token == null || token.isEmpty) return;
+      // `getToken()` returns null on a fresh iOS install until APNs has
+      // registered the device, and Android can answer null while the Firebase
+      // app is still warming up. Returning here left the technician with NO
+      // token on the server, so every "new booking" push for him was silently
+      // skipped — this is the "sometimes I get no notification at all" case.
+      // Retry a few times instead of giving up on the first null.
+      String? token;
+      for (var attempt = 1; attempt <= 5; attempt += 1) {
+        token = await FirebaseMessaging.instance.getToken();
+        if (token != null && token.isNotEmpty) break;
+
+        debugPrint('[FCM] token not ready (attempt $attempt/5) — retrying');
+        await Future.delayed(const Duration(seconds: 3));
+      }
+
+      if (token == null || token.isEmpty) {
+        debugPrint(
+          '[FCM] no FCM token available — remote push disabled for now',
+        );
+        return;
+      }
 
       await _registerToken(token, force: force);
     } catch (e) {
@@ -298,12 +402,18 @@ class NotificationService extends GetxService {
   Future<void> _onForegroundMessage(RemoteMessage message) async {
     debugPrint('[FCM] foreground message type=${message.data['type']}');
     await _showLocalNotification(message);
+
+    // A booking can arrive while the technician is already sitting on the
+    // dashboard: reload the Home tab so the new task is visible without a
+    // manual pull-to-refresh.
+    if (message.data['type']?.toString() == newBookingType) {
+      unawaited(_refreshDashboardHome());
+    }
   }
 
   Future<void> _showLocalNotification(RemoteMessage message) async {
     final notification = message.notification;
-    final title =
-        notification?.title ??
+    final title = notification?.title ??
         message.data['title']?.toString() ??
         'new_notification'.tr;
     final body = notification?.body ?? message.data['body']?.toString() ?? '';
@@ -323,8 +433,7 @@ class NotificationService extends GetxService {
 
     try {
       await _localNotifications.show(
-        id:
-            message.messageId?.hashCode ??
+        id: message.messageId?.hashCode ??
             DateTime.now().millisecondsSinceEpoch.remainder(100000),
         title: title,
         body: body,
@@ -360,11 +469,15 @@ class NotificationService extends GetxService {
 
   /// The app is opened from a terminated state: wait until the splash screen
   /// finished routing so the navigation below is not overridden.
+  ///
+  /// The splash stays up for the full length of its Lottie animation (~4s) plus
+  /// the token read, so allow well over that (30 x 500ms = 15s) before giving
+  /// up on it.
   Future<void> _handleTerminatedMessage(
     RemoteMessage message, {
     int attempt = 0,
   }) async {
-    if (Get.currentRoute == Routes.splash && attempt < 8) {
+    if (Get.currentRoute == Routes.splash && attempt < 30) {
       await Future.delayed(const Duration(milliseconds: 500));
       return _handleTerminatedMessage(message, attempt: attempt + 1);
     }
@@ -424,6 +537,16 @@ class NotificationService extends GetxService {
       await Get.find<DashboardController>().fetchPendingBookings();
     } catch (e) {
       debugPrint('[FCM] refreshing pending bookings failed: $e');
+    }
+  }
+
+  /// Reloads the whole Home tab (pending + assigned + history + summary).
+  Future<void> _refreshDashboardHome() async {
+    if (!Get.isRegistered<DashboardController>()) return;
+    try {
+      await Get.find<DashboardController>().refreshHomeData();
+    } catch (e) {
+      debugPrint('[FCM] refreshing dashboard failed: $e');
     }
   }
 

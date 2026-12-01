@@ -5,6 +5,10 @@ class EndPoints {
   static const apigetpendingbookings = 'employee/bookings/pending';
   static const apigetassignedbookings = 'employee/bookings/assigned';
   static const apipostrejectbookings = 'employee/bookings/reject';
+  // Give an accepted booking back to the pool (accepted by mistake / too far).
+  static const apiPostReleaseBooking = 'employee/bookings/release';
+  // ARRIVED / IN_PROGRESS: ask the office to cancel (they decide the refund).
+  static const apiPostCancelRequestBooking = 'employee/bookings/cancel-request';
   static const apiPostCompleteWash = 'employee/bookings/complete';
   static const apipoststartwashing = 'employee/bookings/start';
   static const apipostarrived = 'employee/bookings/arrived';
@@ -28,4 +32,7 @@ class EndPoints {
   //push notifications (FCM device token)
   static const apiPostFcmToken = 'employee/fcm-token';
   static const apiDeleteFcmToken = 'employee/fcm-token';
+
+  //push notification language (backend renders the banner text)
+  static const apiPutLanguage = 'employee/language';
 }

@@ -230,6 +230,10 @@ const Map<String, String> enUS = {
       "Your account has been deactivated by the admin. Please contact support.",
   "account_deactivated_contact_admin":
       "Account has been deactivated. Please contact the administrator.",
+  "approval_pending_contact_partner":
+      "Your account is waiting for admin approval. Please contact your partner.",
+  "approval_rejected_contact_partner":
+      "Your account was rejected by the admin. Please contact your partner.",
   "otp_resent": "OTP resent successfully",
   "otp_submitted": "OTP submitted",
   "change_mobile_number": "Change Mobile Number",
@@ -258,6 +262,11 @@ const Map<String, String> enUS = {
   "notification_channel_name": "Technician Notifications",
   "notification_channel_description": "New bookings and job updates",
   "new_notification": "New Notification",
+  "notification_permission_blocked_title": "Notifications are off",
+  "notification_permission_blocked_body":
+      "Notifications are turned off for this app. Open the settings and allow notifications so you never miss a new booking.",
+  "open_settings": "Open settings",
+  "not_now": "Not now",
 
   // ----------------------- Customer location / task details -----------------------
   "in_transit": "In Transit",
@@ -274,4 +283,80 @@ const Map<String, String> enUS = {
   "no_phone_number": "No phone number",
   "customer_phone_not_available": "Customer phone number is not available.",
   "device_cannot_place_call": "This device cannot place a call.",
+
+  // ----------------------- Dashboard task blocks -----------------------
+  "todays_tasks_subtitle": "Pending tasks for today only",
+  "remaining_tasks": "Remaining Tasks",
+  "remaining_tasks_subtitle": "Tasks for upcoming dates",
+  "pending_count": "@count Pending",
+  "no_remaining_tasks": "No tasks for upcoming dates.",
+
+  // ----------------------- Booking details dialog -----------------------
+  "close": "Close",
+  "customer_name": "Customer Name",
+  "phone_number": "Phone Number",
+  "service_description": "Service Description",
+  "schedule": "Schedule",
+  "date": "Date",
+  "time": "Time",
+  "distance": "Distance",
+  "booking_code": "Booking Code",
+  "booking_information": "Booking Information",
+  "created_at": "Created At",
+  "updated_at": "Updated At",
+
+  // ----------------------- History filters -----------------------
+  "all_tasks": "All",
+  "previous_tasks": "Previous Tasks",
+  "select_date": "Select Date",
+
+  // ----------------------- Not-today services -----------------------
+  "service_not_today_message":
+      "This service is scheduled for @date at @time. Accept and Reject will be available on that day.",
+
+  // ----------------------- Release an accepted booking -----------------------
+  "release_booking_help": "Accepted by mistake? Return this booking",
+  "release_booking_title": "Can't do this booking?",
+  "release_booking_message":
+      "Tell us why. The booking goes back to the pool and another technician takes it — the customer is informed that we are assigning someone else.",
+  "release_booking_confirm": "Return booking",
+  "release_booking_note_hint": "Write the reason (optional)",
+  "release_reason_accepted_by_mistake": "Accepted by mistake",
+  "release_reason_too_far": "Too far away",
+  "release_reason_vehicle_issue": "Vehicle / service issue",
+  "release_reason_not_available": "I am not available at that time",
+  "release_reason_other": "Other reason",
+  "booking_released_success":
+      "Booking returned. Another technician will be assigned.",
+  "failed_to_release_booking":
+      "Could not return the booking. Please try again.",
+
+  // ----------------------- Cancel a wash (request) -----------------------
+  "cancel_wash_help": "Cancel this wash",
+  "cancel_wash_title": "Cancel this wash?",
+  "cancel_wash_message":
+      "This booking goes to the office for review. They decide whether the customer is refunded. You are free to take other jobs meanwhile — if they reject the request, the booking comes back to you.",
+  "cancel_wash_confirm": "Send cancellation request",
+  "cancel_wash_note_hint": "Add a note (required for 'Other reason')",
+  "cancel_wash_note_required": "Please describe the reason.",
+  "cancel_wash_success":
+      "Request sent. The office will review it and you can continue with other jobs.",
+  "failed_to_cancel_wash": "Could not send the request. Please try again.",
+  "cancel_reason_customer_refused": "Customer refused to continue",
+  "cancel_reason_vehicle_condition": "Vehicle condition problem",
+  "cancel_reason_equipment": "Equipment / water problem",
+  "cancel_reason_safety": "Safety issue",
+  "cancel_reason_other": "Other reason",
+  "cancellation_under_review": "Cancellation under review",
+  "cancellation_under_review_hint":
+      "Waiting for the office. Refund is decided by them.",
+  "cancellation_rejected_by_office":
+      "Cancellation rejected — please continue the wash",
+  "cancellation_approved_by_office": "Cancelled by technician",
+  "cancellation_review_message": "Office message",
+  "continue_without_photos": "Continue without photos",
+  "continue_without_photos_title": "Continue without photos?",
+  "continue_without_photos_message":
+      "The wash will be closed WITHOUT before/after photos and the office will see that. Only do this if you really cannot take them.",
+  "continue_without_photos_reason_hint": "Why no photos? (optional)",
 };

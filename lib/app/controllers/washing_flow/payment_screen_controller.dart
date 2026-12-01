@@ -22,10 +22,24 @@ class PaymentScreenController extends GetxController {
   List<File> beforeImages = [];
   List<File> afterImages = [];
 
+  /// True when the technician chose to finish WITHOUT before/after photos
+  /// (camera broken, phone died, customer refused). Recorded for the office.
+  bool skipImages = false;
+  String skipImagesReason = '';
+
   @override
   void onInit() {
     super.onInit();
-    booking = Get.arguments as BookingModel;
+
+    final args = Get.arguments;
+
+    if (args is Map) {
+      booking = args['booking'] as BookingModel;
+      skipImages = args['skip_images'] == true;
+      skipImagesReason = (args['skip_images_reason'] ?? '').toString();
+    } else {
+      booking = args as BookingModel;
+    }
   }
 
   // void markPaid() {
@@ -46,6 +60,9 @@ class PaymentScreenController extends GetxController {
       final body = {
         "booking_id": booking.id,
         "employee_id": empId,
+        if (skipImages) "skip_images": true,
+        if (skipImages && skipImagesReason.trim().isNotEmpty)
+          "skip_images_reason": skipImagesReason.trim(),
       };
 
       final response = await repository.postCompleteWash(body);
@@ -59,10 +76,7 @@ class PaymentScreenController extends GetxController {
 
       if (result.success && result.booking != null) {
         successToast("wash_completed_successfully".tr);
-        Get.offAllNamed(
-          Routes.taskCompleted,
-          arguments: result.booking,
-        );
+        Get.offAllNamed(Routes.taskCompleted, arguments: result.booking);
       } else {
         errorToast("failed_to_complete_wash".tr);
       }

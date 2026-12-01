@@ -42,6 +42,19 @@ class HistoryBookingModel {
     required this.slotId,
     required this.images,
     required this.videos,
+    this.formattedAddress,
+    this.address,
+    this.houseNumber,
+    this.landmark,
+    this.addressLabel,
+    this.latitude,
+    this.longitude,
+    this.cancellationStatus,
+    this.cancellationReasonLabel,
+    this.cancellationNotes,
+    this.cancellationReviewMessage,
+    this.cancellationReviewedAt,
+    this.cancellationRequestedBy,
   });
 
   final String id;
@@ -64,6 +77,23 @@ class HistoryBookingModel {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final int slotId;
+
+  // Cancellation request raised by this technician (pending / approved / rejected).
+  final String? cancellationStatus;
+  final String? cancellationReasonLabel;
+  final String? cancellationNotes;
+  final String? cancellationReviewMessage;
+  final DateTime? cancellationReviewedAt;
+  final String? cancellationRequestedBy;
+
+  // Service location (returned by GET /api/employee/bookings/history as b.*)
+  final String? formattedAddress;
+  final String? address;
+  final String? houseNumber;
+  final String? landmark;
+  final String? addressLabel;
+  final double? latitude;
+  final double? longitude;
 
   final List<BookingImage> images;
   final List<BookingVideo> videos;
@@ -90,6 +120,25 @@ class HistoryBookingModel {
       createdAt: DateTime.tryParse(json["created_at"] ?? ""),
       updatedAt: DateTime.tryParse(json["updated_at"] ?? ""),
       slotId: json["slot_id"] ?? 0,
+      cancellationStatus: json["cancellation_status"],
+      cancellationReasonLabel: json["cancellation_reason_label"],
+      cancellationNotes: json["cancellation_notes"],
+      cancellationReviewMessage: json["cancellation_review_message"],
+      cancellationReviewedAt: DateTime.tryParse(
+        json["cancellation_reviewed_at"] ?? "",
+      ),
+      cancellationRequestedBy: json["cancellation_requested_by"],
+      formattedAddress: json["formatted_address"],
+      address: json["address"],
+      houseNumber: json["house_number"],
+      landmark: json["landmark"],
+      addressLabel: json["address_label"],
+      latitude: json["latitude"] != null
+          ? (json["latitude"] as num).toDouble()
+          : null,
+      longitude: json["longitude"] != null
+          ? (json["longitude"] as num).toDouble()
+          : null,
       images: json["images"] == null
           ? []
           : List<BookingImage>.from(
@@ -123,6 +172,20 @@ class HistoryBookingModel {
     nameEn: serviceNameEn,
     nameAr: serviceNameAr,
   );
+
+  /// Full service address (formatted address preferred).
+  String get displayAddress {
+    final full = (formattedAddress ?? '').trim();
+    if (full.isNotEmpty) return full;
+
+    final parts = <String>[
+      if ((houseNumber ?? '').trim().isNotEmpty) houseNumber!.trim(),
+      if ((address ?? '').trim().isNotEmpty) address!.trim(),
+      if ((landmark ?? '').trim().isNotEmpty) landmark!.trim(),
+    ];
+
+    return parts.join(', ');
+  }
 
   /// Service description in the technician's selected language.
   String get localizedServiceDescription => localizedServiceDescriptionFor(
